@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentialsException(BadCredentialsException e) {
         return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)  // 401, 이미 이렇게 돼있었어요
+                .status(HttpStatus.UNAUTHORIZED)  // 401
                 .body(new ErrorResponse("이메일 또는 비밀번호가 올바르지 않습니다"));
     }
 }

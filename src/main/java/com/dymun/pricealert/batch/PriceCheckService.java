@@ -53,10 +53,11 @@ public class PriceCheckService {
             }
 
             // 4-2. 그 결과에서 스팀 가격만 꺼내기
-            Integer steamPrice = matchedResult.getSteamPrice();
-            if (steamPrice == null) {
+            ItadPriceResult.Deal steamDeal = matchedResult.getSteamDeal();
+            if (steamDeal == null) {
                 continue; // 스팀 가격이 없으면 건너뜀
             }
+            Integer steamPrice = steamDeal.getPrice().getAmountInt();
 
             processWatchlist(watchlist, steamPrice);
         }

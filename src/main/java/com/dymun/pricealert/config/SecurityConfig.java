@@ -41,7 +41,8 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml",
                                 "/swagger-ui/**",
-                                "/swagger-ui.html"
+                                "/swagger-ui.html",
+                                "/error"
                         ).permitAll() // 회원가입/로그인은 누구나
                         .anyRequest().authenticated() // 나머지는 로그인 필요
                 );
@@ -53,7 +54,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000")); // 리액트 개발 서버 포트
+        config.setAllowedOrigins(List.of("http://localhost:5173")); // Vite 기본 포트
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE")); // 해당 메서드 방식 허용
         config.setAllowedHeaders(List.of("*")); // 요청에 어떤 헤더(Header)를 담아 보내도 괜찮다
         config.setAllowCredentials(true); // 쿠키(세션 정보)를 포함한 요청/응답을 허용

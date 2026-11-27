@@ -95,12 +95,32 @@ public class GameService {
         List<ItadPriceResult> priceResults = itadClient.prices(List.of(itadId));
         List<ItadHistoryResult> historyResults = itadClient.history(itadId);
 
+        if (priceResults.isEmpty()) {
+            throw new IllegalArgumentException("ITAD에서 가격 정보를 찾을 수 없습니다.");
+        }
+
         ItadPriceResult priceResult = priceResults.get(0); // 상세화면에선 itadId 하나만 가져오니까 첫번째값만 있어서 0으로 가져옴
+        ItadPriceResult.Deal steamDeal = priceResult.getSteamDeal();
+
+        Integer currentPrice = null;
+        Integer discountRate = null;
+        String saleEndsAt = null;
+        String flag = null;
+
+        if (steamDeal != null) {
+            currentPrice = steamDeal.getPrice().getAmountInt();
+            discountRate = steamDeal.getCut();
+            saleEndsAt = steamDeal.getExpiry();
+            flag = steamDeal.getFlag();
+        }
 
         return new GameDetailResponse(
                 game.getTitle(),
                 game.getBoxArtUrl(),
-                priceResult.getSteamPrice(),
+                currentPrice,
+                discountRate,
+                saleEndsAt,
+                flag,
                 priceResult.getHistoryLow(),
                 historyResults
         );

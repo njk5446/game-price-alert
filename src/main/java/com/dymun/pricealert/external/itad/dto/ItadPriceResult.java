@@ -54,6 +54,7 @@ public class ItadPriceResult {
         private Price price; // 현재가
         private Price regular; // 정가
         private Integer cut; // 할인율(%)
+        private String flag; // 할인배지 - N: 새 역대 최저가, H: 역대 최저가, S: 스토어 최저가 (없으면 null)
         private String expiry; // 할인 종료 시작 (할인 없으면 null)
         private String url; // 구매 링크 (itad.link 경유, 변경 금지)
     }
@@ -76,11 +77,11 @@ public class ItadPriceResult {
     }
 
     // deals가 비어있으면(스팀에서 안 팔리는 경우) null, 있으면 그 가격 (shops=61로 요청했으므로 deals엔 스팀만 들어있음)
-    public Integer getSteamPrice() {
+    public Deal getSteamDeal() {
         if (deals.isEmpty()) {
             return null;
         }
-        return deals.get(0).getPrice().getAmountInt();
+        return deals.get(0);
     }
 
 }
