@@ -6,8 +6,6 @@ import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
 import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
-import com.dymun.pricealert.web.dto.GameDetailResponse;
-import com.dymun.pricealert.web.dto.GameListResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -116,23 +114,23 @@ public class GameService {
     }
 
     // 게임 목록 조회: type이 game인 것만 걸러서 반환
-    public GameListResponse getDeals(int offset, int limit) {
+    public GameDeals getDeals(int offset, int limit) {
         ItadDealsResponse dealsResponse = itadClient.deals(offset, limit);
 
-        List<GameListResponse.GameListItem> games = new ArrayList<>();
+        List<GameDeals.Item> games = new ArrayList<>();
         for (ItadDealsResponse.ItadDealsResult result : dealsResponse.getList()) {
             if ("game".equals(result.getType())) {
-                games.add(GameListResponse.GameListItem.toGetListItem(result));
+                games.add(GameDeals.Item.from(result));
             }
         }
 
-        return new GameListResponse(games, dealsResponse.getNextOffset(), dealsResponse.getHasMore());
+        return new GameDeals(games, dealsResponse.getNextOffset(), dealsResponse.getHasMore());
     }
 
 
 
-    // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 응답으로 조립
-    public GameDetailResponse getGameDetail(Long gameId) {
+    // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 결과 객체로 조립
+    public GameDetail getGameDetail(Long gameId) {
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new IllegalArgumentException("게임을 찾을 수 없습니다."));
 
@@ -160,7 +158,7 @@ public class GameService {
             flag = steamDeal.getFlag();
         }
 
-        return new GameDetailResponse(
+        return new GameDetail(
                 game.getTitle(),
                 game.getBoxArtUrl(),
                 currentPrice,

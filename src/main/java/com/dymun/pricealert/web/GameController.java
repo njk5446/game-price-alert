@@ -45,7 +45,7 @@ public class GameController {
     @Operation(summary = "게임 상세조회", description = "현재가, 역대 최저가, 가격 추이를 조회")
     @GetMapping("/{gameId}/detail")
     public GameDetailResponse getGameDetail(@PathVariable Long gameId) {
-        return gameService.getGameDetail(gameId);
+        return GameDetailResponse.from(gameService.getGameDetail(gameId));
     }
 
     @Operation(summary = "할인 중인 게임 목록 조회", description = "현재 할인 중인 게임 목록을 페이지 단위로 조회")
@@ -54,7 +54,7 @@ public class GameController {
             @RequestParam(defaultValue = "0") int offset,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return gameService.getDeals(offset, limit);
+        return GameListResponse.from(gameService.getDeals(offset, limit));
     }
 
 
