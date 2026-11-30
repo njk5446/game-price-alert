@@ -1,6 +1,6 @@
 package com.dymun.pricealert.web;
 
-import com.dymun.pricealert.domain.user.DuplicateEmailException;
+import com.dymun.pricealert.user.DuplicateEmailException;
 import com.dymun.pricealert.web.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

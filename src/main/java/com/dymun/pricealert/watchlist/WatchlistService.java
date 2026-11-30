@@ -1,8 +1,8 @@
-package com.dymun.pricealert.domain.watchlist;
+package com.dymun.pricealert.watchlist;
 
-import com.dymun.pricealert.domain.game.Game;
-import com.dymun.pricealert.domain.game.GameRepository;
-import com.dymun.pricealert.domain.user.User;
+import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.GameRepository;
+import com.dymun.pricealert.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

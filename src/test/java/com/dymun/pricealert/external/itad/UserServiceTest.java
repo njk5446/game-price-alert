@@ -1,7 +1,7 @@
 package com.dymun.pricealert.external.itad;
 
-import com.dymun.pricealert.domain.user.User;
-import com.dymun.pricealert.domain.user.UserService;
+import com.dymun.pricealert.user.User;
+import com.dymun.pricealert.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

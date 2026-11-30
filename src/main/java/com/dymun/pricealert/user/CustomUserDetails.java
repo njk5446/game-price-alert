@@ -1,4 +1,4 @@
-package com.dymun.pricealert.domain.user;
+package com.dymun.pricealert.user;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;

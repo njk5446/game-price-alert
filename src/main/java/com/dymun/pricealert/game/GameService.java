@@ -1,4 +1,4 @@
-package com.dymun.pricealert.domain.game;
+package com.dymun.pricealert.game;
 
 import com.dymun.pricealert.external.itad.ItadClient;
 import com.dymun.pricealert.external.itad.dto.ItadGameInfo;

@@ -1,7 +1,7 @@
-package com.dymun.pricealert.domain.watchlist;
+package com.dymun.pricealert.watchlist;
 
-import com.dymun.pricealert.domain.game.Game;
-import com.dymun.pricealert.domain.user.User;
+import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.user.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;

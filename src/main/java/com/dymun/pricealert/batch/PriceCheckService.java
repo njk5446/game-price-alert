@@ -1,8 +1,8 @@
 package com.dymun.pricealert.batch;
 
-import com.dymun.pricealert.domain.notification.NotificationService;
-import com.dymun.pricealert.domain.watchlist.Watchlist;
-import com.dymun.pricealert.domain.watchlist.WatchlistRepository;
+import com.dymun.pricealert.notification.NotificationService;
+import com.dymun.pricealert.watchlist.Watchlist;
+import com.dymun.pricealert.watchlist.WatchlistRepository;
 import com.dymun.pricealert.external.itad.ItadClient;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
 import lombok.RequiredArgsConstructor;

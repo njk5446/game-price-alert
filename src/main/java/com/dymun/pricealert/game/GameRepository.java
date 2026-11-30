@@ -1,4 +1,4 @@
-package com.dymun.pricealert.domain.game;
+package com.dymun.pricealert.game;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

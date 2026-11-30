@@ -1,7 +1,7 @@
 package com.dymun.pricealert.external.email;
 
 
-import com.dymun.pricealert.domain.notification.Notifier;
+import com.dymun.pricealert.notification.Notifier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;

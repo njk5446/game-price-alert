@@ -1,6 +1,6 @@
 package com.dymun.pricealert.web;
 
-import com.dymun.pricealert.domain.user.UserService;
+import com.dymun.pricealert.user.UserService;
 import com.dymun.pricealert.web.dto.LoginRequest;
 import com.dymun.pricealert.web.dto.SignUpRequest;
 import io.swagger.v3.oas.annotations.Operation;

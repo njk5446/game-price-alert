@@ -1,8 +1,8 @@
 package com.dymun.pricealert.web;
 
 
-import com.dymun.pricealert.domain.game.Game;
-import com.dymun.pricealert.domain.game.GameService;
+import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.GameService;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
 import com.dymun.pricealert.web.dto.GameDetailResponse;
 import com.dymun.pricealert.web.dto.GameListResponse;

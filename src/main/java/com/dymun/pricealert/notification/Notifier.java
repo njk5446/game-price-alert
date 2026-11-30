@@ -1,4 +1,4 @@
-package com.dymun.pricealert.domain.notification;
+package com.dymun.pricealert.notification;
 
 // 알림 방식 인터페이스
 // 알림을 "어떻게" 보낼지(이메일/문자/카톡)는 구현체가 알아서 하고,

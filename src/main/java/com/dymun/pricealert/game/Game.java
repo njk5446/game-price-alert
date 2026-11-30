@@ -1,4 +1,4 @@
-package com.dymun.pricealert.domain.game;
+package com.dymun.pricealert.game;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;

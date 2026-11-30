@@ -1,10 +1,10 @@
 package com.dymun.pricealert.external.itad;
 
-import com.dymun.pricealert.domain.game.Game;
-import com.dymun.pricealert.domain.game.GameService;
-import com.dymun.pricealert.domain.notification.NotificationService;
-import com.dymun.pricealert.domain.user.User;
-import com.dymun.pricealert.domain.user.UserRepository;
+import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.GameService;
+import com.dymun.pricealert.notification.NotificationService;
+import com.dymun.pricealert.user.User;
+import com.dymun.pricealert.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

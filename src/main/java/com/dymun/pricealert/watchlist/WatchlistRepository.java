@@ -1,7 +1,7 @@
-package com.dymun.pricealert.domain.watchlist;
+package com.dymun.pricealert.watchlist;
 
-import com.dymun.pricealert.domain.game.Game;
-import com.dymun.pricealert.domain.user.User;
+import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.user.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 

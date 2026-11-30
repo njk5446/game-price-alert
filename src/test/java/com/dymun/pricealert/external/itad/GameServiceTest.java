@@ -1,8 +1,8 @@
 package com.dymun.pricealert.external.itad;
 
-import com.dymun.pricealert.domain.game.Game;
-import com.dymun.pricealert.domain.game.GameRepository;
-import com.dymun.pricealert.domain.game.GameService;
+import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.GameRepository;
+import com.dymun.pricealert.game.GameService;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,6 +1,6 @@
-package com.dymun.pricealert.domain.notification;
+package com.dymun.pricealert.notification;
 
-import com.dymun.pricealert.domain.watchlist.Watchlist;
+import com.dymun.pricealert.watchlist.Watchlist;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
