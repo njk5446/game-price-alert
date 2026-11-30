@@ -1,7 +1,6 @@
-package com.dymun.pricealert.web;
+package com.dymun.pricealert.global.exception;
 
 import com.dymun.pricealert.user.DuplicateEmailException;
-import com.dymun.pricealert.web.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;

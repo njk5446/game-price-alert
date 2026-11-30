@@ -1,6 +1,5 @@
-package com.dymun.pricealert.web.dto;
+package com.dymun.pricealert.game;
 
-import com.dymun.pricealert.game.GameDeals;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 

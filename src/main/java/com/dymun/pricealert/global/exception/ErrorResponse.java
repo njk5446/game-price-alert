@@ -1,4 +1,4 @@
-package com.dymun.pricealert.web.dto;
+package com.dymun.pricealert.global.exception;
 
 import lombok.Getter;
 

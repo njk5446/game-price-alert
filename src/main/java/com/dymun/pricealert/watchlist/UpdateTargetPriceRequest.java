@@ -1,4 +1,4 @@
-package com.dymun.pricealert.web.dto;
+package com.dymun.pricealert.watchlist;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

@@ -1,8 +1,5 @@
-package com.dymun.pricealert.web;
+package com.dymun.pricealert.user;
 
-import com.dymun.pricealert.user.UserService;
-import com.dymun.pricealert.web.dto.LoginRequest;
-import com.dymun.pricealert.web.dto.SignUpRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;

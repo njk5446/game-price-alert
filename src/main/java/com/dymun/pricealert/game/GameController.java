@@ -1,13 +1,7 @@
-package com.dymun.pricealert.web;
+package com.dymun.pricealert.game;
 
 
-import com.dymun.pricealert.game.Game;
-import com.dymun.pricealert.game.GameService;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
-import com.dymun.pricealert.web.dto.GameDetailResponse;
-import com.dymun.pricealert.web.dto.GameListResponse;
-import com.dymun.pricealert.web.dto.SearchResultRegisterRequest;
-import com.dymun.pricealert.web.dto.SteamRegisterRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

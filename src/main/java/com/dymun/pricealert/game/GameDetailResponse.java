@@ -1,8 +1,7 @@
-package com.dymun.pricealert.web.dto;
+package com.dymun.pricealert.game;
 
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
-import com.dymun.pricealert.game.GameDetail;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 

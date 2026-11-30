@@ -1,11 +1,7 @@
-package com.dymun.pricealert.web;
+package com.dymun.pricealert.watchlist;
 
 import com.dymun.pricealert.user.CustomUserDetails;
 import com.dymun.pricealert.user.User;
-import com.dymun.pricealert.watchlist.Watchlist;
-import com.dymun.pricealert.watchlist.WatchlistService;
-import com.dymun.pricealert.web.dto.ToggleWatchRequest;
-import com.dymun.pricealert.web.dto.UpdateTargetPriceRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
