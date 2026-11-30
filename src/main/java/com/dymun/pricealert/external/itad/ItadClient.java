@@ -5,6 +5,7 @@ import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
 import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
+import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -95,6 +96,21 @@ public class ItadClient {
                         .build())
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<ItadHistoryResult>>() {});
+    }
+
+    // 현재 할인 중인 게임 목록 조회(전체 게임 둘러보기 화면용, offset 기반 페이지네이션)
+    public ItadDealsResponse deals(int offset, int limit) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/deals/v2")
+                        .queryParam("key", itadProperties.getKey())
+                        .queryParam("country", "KR")
+                        .queryParam("offset", offset)
+                        .queryParam("limit", limit)
+                        .queryParam("shops", 61)
+                        .build())
+                .retrieve()
+                .body(ItadDealsResponse.class);
     }
 
     // 게임 ID 200개 이하로 이루어진 chunk 하나의 가격을 ITAD 가격 조회 API로 실제 요청

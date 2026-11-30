@@ -6,9 +6,12 @@ import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
 import com.dymun.pricealert.web.dto.GameDetailResponse;
+import com.dymun.pricealert.web.dto.GameListResponse;
+import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -84,6 +87,22 @@ public class GameService {
         }
         throw new IllegalArgumentException("올바른 게임 링크가 아닙니다.");
     }
+
+    // 게임 목록 조회: type이 game인 것만 걸러서 반환
+    public GameListResponse getDeals(int offset, int limit) {
+        ItadDealsResponse dealsResponse = itadClient.deals(offset, limit);
+
+        List<GameListResponse.GameListItem> games = new ArrayList<>();
+        for (ItadDealsResponse.ItadDealsResult result : dealsResponse.getList()) {
+            if ("game".equals(result.getType())) {
+                games.add(GameListResponse.GameListItem.toGetListItem(result));
+            }
+        }
+
+        return new GameListResponse(games, dealsResponse.getNextOffset(), dealsResponse.getHasMore());
+    }
+
+
 
     // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 응답으로 조립
     public GameDetailResponse getGameDetail(Long gameId) {
