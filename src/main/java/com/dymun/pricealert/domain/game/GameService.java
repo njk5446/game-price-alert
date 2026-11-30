@@ -1,6 +1,7 @@
 package com.dymun.pricealert.domain.game;
 
 import com.dymun.pricealert.external.itad.ItadClient;
+import com.dymun.pricealert.external.itad.dto.ItadGameInfo;
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
 import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
@@ -52,15 +53,41 @@ public class GameService {
                 });
     }
 
-    // 게임 등록(검색 경로): 요청에서 받은 필드로 바로 등록
-    public Game findOrCreateFromSearchRequest(String itadIdStr, String title, String boxart, String banner400) {
-        UUID itadId = UUID.fromString(itadIdStr);
+    // 게임 등록(검색 경로): itadId만 받고, 제목/이미지는 클라이언트 값이 아니라 ITAD info API로 서버가 직접 확인해서 저장
+    // 이미 등록된 게임이면 ITAD를 호출하지 않고 그대로 반환
+    public Game findOrCreateByItadId(String itadIdStr) {
+        UUID itadId = parseItadId(itadIdStr);
 
         return gameRepository.findByItadId(itadId)
                 .orElseGet(() -> {
-                    Game newGame = new Game(itadId, null, title, boxart, banner400);
+                    ItadGameInfo info = itadClient.info(itadId.toString())
+                            .orElseThrow(() -> new IllegalArgumentException("해당 게임을 찾을 수 없습니다"));
+
+                    // 검색은 game 타입만 보여주지만, id를 직접 보내면 dlc/package도 등록될 수 있어 서버에서 한 번 더 확인
+                    if (!"game".equals(info.getType())) {
+                        throw new IllegalArgumentException("게임만 등록할 수 있습니다");
+                    }
+
+                    // 이미지 정보(assets)가 비어 있을 수 있음 (이미지 컬럼은 nullable)
+                    ItadGameInfo.Assets assets = info.getAssets();
+                    String boxart = assets != null ? assets.getBoxart() : null;
+                    String banner400 = assets != null ? assets.getBanner400() : null;
+
+                    Game newGame = new Game(itadId, null, info.getTitle(), boxart, banner400);
                     return gameRepository.save(newGame);
                 });
+    }
+
+    // itadId 문자열을 UUID로 변환: 형식이 틀리거나 비어 있으면 사용자에게 보여줄 메시지로 예외 발생
+    private UUID parseItadId(String itadIdStr) {
+        if (itadIdStr == null) {
+            throw new IllegalArgumentException("게임 ID가 필요합니다");
+        }
+        try {
+            return UUID.fromString(itadIdStr);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("올바른 게임 ID가 아닙니다");
+        }
     }
 
 

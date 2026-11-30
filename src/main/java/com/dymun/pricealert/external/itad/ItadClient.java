@@ -6,6 +6,7 @@ import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
+import com.dymun.pricealert.external.itad.dto.ItadGameInfo;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -13,6 +14,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 // ITAD API 호출하는 클라이언트
 @Component
@@ -42,6 +44,24 @@ public class ItadClient {
                         .build())
                 .retrieve()
                 .body(ItadLookupResponse.class);
+    }
+
+    // itadId로 게임 기본 정보(제목, 이미지) 조회 (검색 경로 등록 시 클라이언트 값을 믿지 않고 서버가 직접 확인)
+    // ITAD가 해당 id의 게임을 모르면 404가 오므로, 그 경우 빈 Optional을 반환 (그 외 오류는 그대로 예외)
+    public Optional<ItadGameInfo> info(String itadId) {
+        try {
+            ItadGameInfo body = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/games/info/v2")
+                            .queryParam("key", itadProperties.getKey())
+                            .queryParam("id", itadId)
+                            .build())
+                    .retrieve()
+                    .body(ItadGameInfo.class);
+            return Optional.ofNullable(body);
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
     }
 
     // 게임 제목으로 검색 (자동완성, 영어만 지원, 부분 검색 가능)

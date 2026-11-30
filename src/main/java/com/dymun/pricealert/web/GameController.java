@@ -36,15 +36,10 @@ public class GameController {
         return gameService.findOrCreateBySteamUrl(req.getSteamUrl());
     }
 
-    @Operation(summary = "검색 결과로 게임 등록", description = "자동완성에서 선택한 게임 정보로 등록")
+    @Operation(summary = "검색 결과로 게임 등록", description = "자동완성에서 선택한 게임의 ID로 등록 (제목/이미지는 서버가 ITAD에서 직접 조회)")
     @PostMapping("/register/search")
     public Game registerFromSearchResult(@RequestBody SearchResultRegisterRequest req) {
-        return gameService.findOrCreateFromSearchRequest(
-                req.getItadId(),
-                req.getTitle(),
-                req.getBoxart(),
-                req.getBanner400()
-        );
+        return gameService.findOrCreateByItadId(req.getItadId());
     }
 
     @Operation(summary = "게임 상세조회", description = "현재가, 역대 최저가, 가격 추이를 조회")
