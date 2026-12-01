@@ -41,12 +41,17 @@ public class GameService {
                     // itad_id로 한번 더 확인 (검색 경로로 이미 등록된 게임일 수 있다)
                     return gameRepository.findByItadId(itadId)
                             .orElseGet(() -> {
+                                // 이미지 정보(assets)가 비어 있을 수 있음 (이미지 컬럼은 nullable)
+                                ItadLookupResponse.Assets assets = response.getGame().getAssets();
+                                String boxart = assets != null ? assets.getBoxart() : null;
+                                String banner400 = assets != null ? assets.getBanner400() : null;
+
                                 Game newGame = new Game(
                                         itadId,
                                         steamAppid,
                                         response.getGame().getTitle(),
-                                        response.getGame().getAssets().getBoxart(),
-                                        response.getGame().getAssets().getBanner400()
+                                        boxart,
+                                        banner400
                                 );
                                 return gameRepository.save(newGame);
                             });

@@ -79,14 +79,16 @@ public class ItadPriceResponse {
     private static final int STEAM_SHOP_ID = 61;
 
     // deals 중 스팀(shop id 61)의 거래만 반환, 스팀에서 안 팔리면 null
-    // prices API는 스토어를 걸러서 보내주지 않으므로(deals에 다른 스토어도 섞여 옴) 응답에서 직접 스팀을 찾는다
+    // 요청에 shops=61을 넣었지만, 응답에서도 스팀인지 한 번 더 확인한다
+    // 가격(price) 정보가 없는 거래는 쓸 수 없으므로 스팀 거래가 없는 것으로 취급 (호출하는 쪽은 getPrice()가 null이 아님을 믿고 써도 됨)
     public Deal getSteamDeal() {
         if (deals == null) {
             return null;
         }
         for (Deal deal : deals) {
             if (deal.getShop() != null && deal.getShop().getId() != null
-                    && deal.getShop().getId() == STEAM_SHOP_ID) {
+                    && deal.getShop().getId() == STEAM_SHOP_ID
+                    && deal.getPrice() != null) {
                 return deal;
             }
         }

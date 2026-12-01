@@ -26,16 +26,27 @@ public class GameListResponse {
         private final Integer discountRate; // 할인율(%)
         private final String flag; // 할인 배지 - N/H/S (없으면 null)
 
-        // ITAD 응답 한 건을 GameListItem으로 변환
+        // ITAD 응답 한 건을 GameListItem으로 변환 (이미지/할인 정보가 비어 있으면 해당 값은 null)
         public static GameListItem from(ItadDealsResponse.ItadDealsResult result) {
+            String boxart = result.getAssets() != null ? result.getAssets().getBoxart() : null;
+
             ItadDealsResponse.Deal deal = result.getDeal();
+            Integer currentPrice = null;
+            Integer discountRate = null;
+            String flag = null;
+            if (deal != null) {
+                currentPrice = deal.getPrice() != null ? deal.getPrice().getAmountInt() : null;
+                discountRate = deal.getCut();
+                flag = deal.getFlag();
+            }
+
             return new GameListItem(
                     result.getId(),
                     result.getTitle(),
-                    result.getAssets().getBoxart(),
-                    deal.getPrice().getAmountInt(),
-                    deal.getCut(),
-                    deal.getFlag()
+                    boxart,
+                    currentPrice,
+                    discountRate,
+                    flag
             );
         }
     }
