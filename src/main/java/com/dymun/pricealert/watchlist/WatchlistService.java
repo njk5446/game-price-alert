@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,7 +37,11 @@ public class WatchlistService {
     }
     // 내 찜 목록 조회
     public List<WatchlistResponse> getMyWatchList(User user) {
-        return WatchlistResponse.fromList(watchlistRepository.findByUserWithGame(user));
+        List<WatchlistResponse> responses = new ArrayList<>();
+        for (Watchlist watchlist : watchlistRepository.findByUserWithGame(user)) {
+            responses.add(WatchlistResponse.from(watchlist));
+        }
+        return responses;
     }
 
 
