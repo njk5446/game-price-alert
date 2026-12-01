@@ -76,6 +76,9 @@ public class PriceCheckService {
 
     // 목표가와 현재가를 비교해서, 알림 발송 여부와 상태(isBelowTarget)를 결정하는 메서드
     private void processWatchlist(Watchlist watchlist, Integer currentPrice) {
+        // 이번에 확인한 가격을 기록 (찜 목록 화면에서 현재가로 보여줌)
+        watchlist.updateCurrentPrice(currentPrice);
+
         boolean isNowBelowTarget = currentPrice <= watchlist.getTargetPrice();
 
         if (isNowBelowTarget && !watchlist.getIsBelowTarget()) {

@@ -20,9 +20,8 @@ public class WatchlistController {
 
     @Operation(summary = "내 찜 목록 조회", description = "로그인한 사용자가 찜한 게임 목록을 조회")
     @GetMapping
-    public List<Watchlist> getMyWatchList(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        User user = userDetails.getUser();
-        return watchlistService.getMyWatchList(user);
+    public List<WatchlistResponse> getMyWatchList(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return watchlistService.getMyWatchList(userDetails.getUser());
     }
 
     // 찜하기/찜취소 토글: true면 새로 찜하기, false면 찜 취소

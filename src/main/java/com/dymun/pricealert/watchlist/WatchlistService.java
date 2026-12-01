@@ -35,8 +35,8 @@ public class WatchlistService {
         }
     }
     // 내 찜 목록 조회
-    public List<Watchlist> getMyWatchList(User user) {
-        return watchlistRepository.findByUser(user);
+    public List<WatchlistResponse> getMyWatchList(User user) {
+        return WatchlistResponse.fromList(watchlistRepository.findByUserWithGame(user));
     }
 
 
