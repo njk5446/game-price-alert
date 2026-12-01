@@ -20,19 +20,19 @@ public class GameController {
     @Operation(summary = "게임 검색", description = "제목으로 게임을 검색 (자동완성)")
     @GetMapping("/search")
     public List<GameSearchResponse> search(@RequestParam String title) {
-        return gameService.searchGames(title);
+        return gameService.search(title);
     }
 
     @Operation(summary = "스팀 링크로 게임 등록", description = "스팀 상점 링크를 붙여넣어 게임을 등록")
     @PostMapping("/register/steam")
-    public Game registerBySteamUrl(@RequestBody SteamRegisterRequest req) {
-        return gameService.findOrCreateBySteamUrl(req.getSteamUrl());
+    public GameResponse registerBySteamUrl(@RequestBody SteamRegisterRequest req) {
+        return gameService.registerBySteamUrl(req.getSteamUrl());
     }
 
     @Operation(summary = "검색 결과로 게임 등록", description = "자동완성에서 선택한 게임의 ID로 등록 (제목/이미지는 서버가 ITAD에서 직접 조회)")
     @PostMapping("/register/search")
-    public Game registerFromSearchResult(@RequestBody SearchResultRegisterRequest req) {
-        return gameService.findOrCreateByItadId(req.getItadId());
+    public GameResponse registerFromSearchResult(@RequestBody SearchResultRegisterRequest req) {
+        return gameService.registerFromSearchResult(req.getItadId());
     }
 
     @Operation(summary = "게임 상세조회", description = "현재가, 역대 최저가, 가격 추이를 조회")

@@ -25,7 +25,7 @@ public class GameService {
     private final ItadClient itadClient;
 
     // 게임 등록(steam 경로): games 테이블에 없으면 ITAD lookup으로 조회 후 저장
-    public Game findOrCreateBySteamAppid(Integer steamAppid) {
+    private Game findOrCreateBySteamAppid(Integer steamAppid) {
         return gameRepository.findBySteamAppid(steamAppid)
                 .orElseGet(() -> {
                     ItadLookupResponse response = itadClient.lookup(steamAppid);
@@ -53,10 +53,10 @@ public class GameService {
 
     // 게임 등록(검색 경로): itadId만 받고, 제목/이미지는 클라이언트 값이 아니라 ITAD info API로 서버가 직접 확인해서 저장
     // 이미 등록된 게임이면 ITAD를 호출하지 않고 그대로 반환
-    public Game findOrCreateByItadId(String itadIdStr) {
+    public GameResponse registerFromSearchResult(String itadIdStr) {
         UUID itadId = parseItadId(itadIdStr);
 
-        return gameRepository.findByItadId(itadId)
+        Game game = gameRepository.findByItadId(itadId)
                 .orElseGet(() -> {
                     ItadGameInfo info = itadClient.info(itadId.toString())
                             .orElseThrow(() -> new IllegalArgumentException("해당 게임을 찾을 수 없습니다"));
@@ -74,6 +74,8 @@ public class GameService {
                     Game newGame = new Game(itadId, null, info.getTitle(), boxart, banner400);
                     return gameRepository.save(newGame);
                 });
+
+        return GameResponse.from(game);
     }
 
     // itadId 문자열을 UUID로 변환: 형식이 틀리거나 비어 있으면 사용자에게 보여줄 메시지로 예외 발생
@@ -90,7 +92,7 @@ public class GameService {
 
 
     // 게임 검색 (자동완성): ITAD search 결과 중 game 타입만 반환 (dlc, package 등 제외)
-    public List<GameSearchResponse> searchGames(String title) {
+    public List<GameSearchResponse> search(String title) {
         List<GameSearchResponse> games = new ArrayList<>();
         for (ItadSearchResult result : itadClient.search(title)) {
             if ("game".equals(result.getType())) {
@@ -100,10 +102,10 @@ public class GameService {
         return games;
     }
 
-    // 스팀 링크 전체를 받아서, appid 추출 후 등록까지 한 번에 처리
-    public Game findOrCreateBySteamUrl(String steamUrl) {
+    // 게임 등록(스팀 링크 경로): 링크에서 appid를 뽑아 등록하고 응답으로 반환
+    public GameResponse registerBySteamUrl(String steamUrl) {
         Integer appid = extractAppId(steamUrl);
-        return findOrCreateBySteamAppid(appid);
+        return GameResponse.from(findOrCreateBySteamAppid(appid));
     }
 
     // 스팀 링크에서 appid 추출 (예: .../app/413150/... -> 413150)

@@ -20,7 +20,7 @@ public class WatchlistService {
     private final GameRepository gameRepository;
 
     // 찜하기/찜취소 토글: 이미 찜한 상태면 취소, 아니면 목표가와 함께 새로 찜
-    public boolean toggleWatch(User user, Long gameId, Integer targetPrice) {
+    public ToggleWatchResponse toggleWatch(User user, Long gameId, Integer targetPrice) {
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 게임을 찾을 수 없습니다"));
 
@@ -28,11 +28,11 @@ public class WatchlistService {
 
         if (existing.isPresent()) {
             watchlistRepository.delete(existing.get());
-            return false;
+            return new ToggleWatchResponse(false, null);
         } else {
             Watchlist newWatchlist = new Watchlist(user, game, targetPrice);
-            watchlistRepository.save(newWatchlist);
-            return true;
+            Watchlist saved = watchlistRepository.save(newWatchlist);
+            return new ToggleWatchResponse(true, saved.getId());
         }
     }
     // 내 찜 목록 조회
