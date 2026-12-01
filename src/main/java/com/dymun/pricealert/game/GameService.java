@@ -114,23 +114,23 @@ public class GameService {
     }
 
     // 게임 목록 조회: type이 game인 것만 걸러서 반환
-    public GameDeals getDeals(int offset, int limit) {
+    public GameListResponse getDeals(int offset, int limit) {
         ItadDealsResponse dealsResponse = itadClient.deals(offset, limit);
 
-        List<GameDeals.Item> games = new ArrayList<>();
+        List<GameListResponse.GameListItem> games = new ArrayList<>();
         for (ItadDealsResponse.ItadDealsResult result : dealsResponse.getList()) {
             if ("game".equals(result.getType())) {
-                games.add(GameDeals.Item.from(result));
+                games.add(GameListResponse.GameListItem.from(result));
             }
         }
 
-        return new GameDeals(games, dealsResponse.getNextOffset(), dealsResponse.getHasMore());
+        return new GameListResponse(games, dealsResponse.getNextOffset(), dealsResponse.getHasMore());
     }
 
 
 
-    // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 결과 객체로 조립
-    public GameDetail getGameDetail(Long gameId) {
+    // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 응답으로 조립
+    public GameDetailResponse getGameDetail(Long gameId) {
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new IllegalArgumentException("게임을 찾을 수 없습니다."));
 
@@ -158,7 +158,7 @@ public class GameService {
             flag = steamDeal.getFlag();
         }
 
-        return new GameDetail(
+        return new GameDetailResponse(
                 game.getTitle(),
                 game.getBoxArtUrl(),
                 currentPrice,
