@@ -2,6 +2,8 @@ package com.dymun.pricealert.watchlist;
 
 import com.dymun.pricealert.game.Game;
 import com.dymun.pricealert.game.GameRepository;
+import com.dymun.pricealert.global.exception.ForbiddenException;
+import com.dymun.pricealert.global.exception.NotFoundException;
 import com.dymun.pricealert.user.User;
 import com.dymun.pricealert.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +26,7 @@ public class WatchlistService {
     // 찜하기/찜취소 토글: 이미 찜한 상태면 취소, 아니면 목표가와 함께 새로 찜
     public ToggleWatchResponse toggleWatch(Long userId, Long gameId, Integer targetPrice) {
         Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 게임을 찾을 수 없습니다"));
+                .orElseThrow(() -> new NotFoundException("해당 게임을 찾을 수 없습니다"));
 
         Optional<Watchlist> existing = watchlistRepository.findByUserIdAndGameId(userId, gameId);
 
@@ -53,10 +55,10 @@ public class WatchlistService {
     @Transactional
     public void updateTargetPrice(Long userId, Long watchListId, Integer newTargetPrice) {
         Watchlist watchlist = watchlistRepository.findById(watchListId)
-                .orElseThrow(() -> new IllegalArgumentException("찜 항목을 찾을 수 없습니다."));
+                .orElseThrow(() -> new NotFoundException("찜 항목을 찾을 수 없습니다."));
 
         if (!watchlist.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("본인의 찜만 수정할 수 있습니다.");
+            throw new ForbiddenException("본인의 찜만 수정할 수 있습니다.");
         }
 
         watchlist.changeTargetPrice(newTargetPrice);

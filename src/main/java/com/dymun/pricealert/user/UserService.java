@@ -1,5 +1,6 @@
 package com.dymun.pricealert.user;
 
+import com.dymun.pricealert.global.exception.ConflictException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -19,7 +20,7 @@ public class UserService {
     public void signUp(String email, String rawPassword) {
         // 1. 이메일 중복 체크
         if (userRepository.findByEmail(email).isPresent()) {
-            throw new DuplicateEmailException("이미 가입된 이메일입니다.");
+            throw new ConflictException("이미 가입된 이메일입니다.");
         }
 
         // 2. 비밀번호 암호화

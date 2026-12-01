@@ -7,6 +7,8 @@ import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
+import com.dymun.pricealert.global.exception.BadRequestException;
+import com.dymun.pricealert.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +33,7 @@ public class GameService {
                     ItadLookupResponse response = itadClient.lookup(steamAppid);
 
                     if (!response.isFound()) {
-                        throw new IllegalArgumentException("해당 게임을 찾을 수 없습니다");
+                        throw new NotFoundException("해당 게임을 찾을 수 없습니다");
                     }
 
                     UUID itadId = UUID.fromString(response.getGame().getId());
@@ -59,11 +61,11 @@ public class GameService {
         Game game = gameRepository.findByItadId(itadId)
                 .orElseGet(() -> {
                     ItadGameInfoResponse info = itadClient.info(itadId.toString())
-                            .orElseThrow(() -> new IllegalArgumentException("해당 게임을 찾을 수 없습니다"));
+                            .orElseThrow(() -> new NotFoundException("해당 게임을 찾을 수 없습니다"));
 
                     // 검색은 game 타입만 보여주지만, id를 직접 보내면 dlc/package도 등록될 수 있어 서버에서 한 번 더 확인
                     if (!"game".equals(info.getType())) {
-                        throw new IllegalArgumentException("게임만 등록할 수 있습니다");
+                        throw new BadRequestException("게임만 등록할 수 있습니다");
                     }
 
                     // 이미지 정보(assets)가 비어 있을 수 있음 (이미지 컬럼은 nullable)
@@ -81,12 +83,12 @@ public class GameService {
     // itadId 문자열을 UUID로 변환: 형식이 틀리거나 비어 있으면 사용자에게 보여줄 메시지로 예외 발생
     private UUID parseItadId(String itadIdStr) {
         if (itadIdStr == null) {
-            throw new IllegalArgumentException("게임 ID가 필요합니다");
+            throw new BadRequestException("게임 ID가 필요합니다");
         }
         try {
             return UUID.fromString(itadIdStr);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("올바른 게임 ID가 아닙니다");
+            throw new BadRequestException("올바른 게임 ID가 아닙니다");
         }
     }
 
@@ -116,7 +118,7 @@ public class GameService {
         if (matcher.find()) {
             return Integer.parseInt(matcher.group(1));
         }
-        throw new IllegalArgumentException("올바른 게임 링크가 아닙니다.");
+        throw new BadRequestException("올바른 게임 링크가 아닙니다.");
     }
 
     // 게임 목록 조회: type이 game인 것만 걸러서 반환
@@ -138,7 +140,7 @@ public class GameService {
     // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 응답으로 조립
     public GameDetailResponse getGameDetail(Long gameId) {
         Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new IllegalArgumentException("게임을 찾을 수 없습니다."));
+                .orElseThrow(() -> new NotFoundException("게임을 찾을 수 없습니다."));
 
         String itadId = game.getItadId().toString();
 
@@ -146,7 +148,7 @@ public class GameService {
         List<ItadHistoryResponse> historyResults = itadClient.history(itadId);
 
         if (priceResults.isEmpty()) {
-            throw new IllegalArgumentException("ITAD에서 가격 정보를 찾을 수 없습니다.");
+            throw new NotFoundException("ITAD에서 가격 정보를 찾을 수 없습니다.");
         }
 
         ItadPriceResponse priceResult = priceResults.get(0); // 상세화면에선 itadId 하나만 가져오니까 첫번째값만 있어서 0으로 가져옴
