@@ -2,8 +2,8 @@ package com.dymun.pricealert.external.itad;
 
 import com.dymun.pricealert.game.Game;
 import com.dymun.pricealert.game.GameRepository;
+import com.dymun.pricealert.game.GameSearchResponse;
 import com.dymun.pricealert.game.GameService;
-import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,10 +34,10 @@ public class GameServiceTest {
 
     @Test
     void searchGames_dlc제외하고game만나옴() {
-        List<ItadSearchResult> results = gameService.searchGames("stard");
+        List<GameSearchResponse> results = gameService.searchGames("stard");
 
-        for (ItadSearchResult r : results) {
-            System.out.println(r.getTitle() + " / " + r.getType());
+        for (GameSearchResponse r : results) {
+            System.out.println(r.getTitle() + " / " + r.getItadId());
         }
     }
 }

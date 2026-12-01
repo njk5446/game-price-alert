@@ -90,10 +90,14 @@ public class GameService {
 
 
     // 게임 검색 (자동완성): ITAD search 결과 중 game 타입만 반환 (dlc, package 등 제외)
-    public List<ItadSearchResult> searchGames(String title) {
-        return itadClient.search(title).stream()
-                .filter(r -> "game".equals(r.getType()))
-                .toList();
+    public List<GameSearchResponse> searchGames(String title) {
+        List<GameSearchResponse> games = new ArrayList<>();
+        for (ItadSearchResult result : itadClient.search(title)) {
+            if ("game".equals(result.getType())) {
+                games.add(GameSearchResponse.from(result));
+            }
+        }
+        return games;
     }
 
     // 스팀 링크 전체를 받아서, appid 추출 후 등록까지 한 번에 처리

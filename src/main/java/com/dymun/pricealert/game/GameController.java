@@ -1,7 +1,6 @@
 package com.dymun.pricealert.game;
 
 
-import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +19,7 @@ public class GameController {
     // 게임 검색 (자동완성): 제목으로 ITAD 검색, game 타입만 반환
     @Operation(summary = "게임 검색", description = "제목으로 게임을 검색 (자동완성)")
     @GetMapping("/search")
-    public List<ItadSearchResult> search(@RequestParam String title) {
+    public List<GameSearchResponse> search(@RequestParam String title) {
         return gameService.searchGames(title);
     }
 
