@@ -32,7 +32,7 @@ import lombok.NoArgsConstructor;
 ]
  */
 // ITAD 게임 검색 (search) API 응답 - 제목으로 게임 찾을 때 사용 (List 형태로 응답)
-public class ItadSearchResult {
+public class ItadSearchResponse {
 
     private String id; // ITAD 게임 ID (UUID)
     private String title; // 게임 제목 (일단 영어만)

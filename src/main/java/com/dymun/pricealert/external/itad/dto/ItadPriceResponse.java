@@ -30,7 +30,7 @@ import java.util.List;
 // ITAD 가격 조회(prices) API 응답 - 게임 1개의 가격 정보 (List 형태로 응답)
 @Getter
 @NoArgsConstructor
-public class ItadPriceResult {
+public class ItadPriceResponse {
 
     private String id; // ITAD 게임 ID
     private HistoryLow historyLow; // 역대 최저가 (전체/1년/3개월)

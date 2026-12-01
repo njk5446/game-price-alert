@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 // lookup 응답과 달리 game 객체로 감싸지 않고, 최상위에 바로 id/title/assets가 온다. 쓰는 필드만 선언
 @Getter
 @NoArgsConstructor
-public class ItadGameInfo {
+public class ItadGameInfoResponse {
 
     private String id; // ITAD 게임 ID (UUID)
     private String title; // 게임 제목 (영어)

@@ -49,8 +49,8 @@ public class CustomUserDetails implements UserDetails {
     @Override
     public boolean isEnabled() { return true; }
 
-    // Controller 등에서 원본 User 정보가 필요할 때 사용
-    public User getUser() {
-        return user;
+    // Controller가 서비스에 로그인한 사용자를 넘길 때 사용 (엔티티 대신 id만 넘김)
+    public Long getUserId() {
+        return user.getId();
     }
 }

@@ -1,12 +1,12 @@
 package com.dymun.pricealert.external.itad;
 
 import com.dymun.pricealert.global.config.ItadProperties;
-import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
+import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
-import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
-import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
+import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
+import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
-import com.dymun.pricealert.external.itad.dto.ItadGameInfo;
+import com.dymun.pricealert.external.itad.dto.ItadGameInfoResponse;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -48,16 +48,16 @@ public class ItadClient {
 
     // itadId로 게임 기본 정보(제목, 이미지) 조회 (검색 경로 등록 시 클라이언트 값을 믿지 않고 서버가 직접 확인)
     // ITAD가 해당 id의 게임을 모르면 404가 오므로, 그 경우 빈 Optional을 반환 (그 외 오류는 그대로 예외)
-    public Optional<ItadGameInfo> info(String itadId) {
+    public Optional<ItadGameInfoResponse> info(String itadId) {
         try {
-            ItadGameInfo body = restClient.get()
+            ItadGameInfoResponse body = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .path("/games/info/v2")
                             .queryParam("key", itadProperties.getKey())
                             .queryParam("id", itadId)
                             .build())
                     .retrieve()
-                    .body(ItadGameInfo.class);
+                    .body(ItadGameInfoResponse.class);
             return Optional.ofNullable(body);
         } catch (HttpClientErrorException.NotFound e) {
             return Optional.empty();
@@ -65,7 +65,7 @@ public class ItadClient {
     }
 
     // 게임 제목으로 검색 (자동완성, 영어만 지원, 부분 검색 가능)
-    public List<ItadSearchResult> search(String title) {
+    public List<ItadSearchResponse> search(String title) {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/games/search/v1")
@@ -73,7 +73,7 @@ public class ItadClient {
                         .queryParam("title", title)
                         .build())
                 .retrieve()
-                .body(new ParameterizedTypeReference<List<ItadSearchResult>>() {});
+                .body(new ParameterizedTypeReference<List<ItadSearchResponse>>() {});
 
     }
 
@@ -92,8 +92,8 @@ public class ItadClient {
      */
     // 찜한 게임들의 현재 가격을 ITAD에서 조회 (내 찜 목록 현재가 표시, 배치의 목표가 비교에 사용)
     // gameIds가 200개를 넘으면 200개씩 잘라서 가격 조회 요청을 여러 번 나눠 보내고, 결과를 합쳐서 반환
-    public List<ItadPriceResult> prices(List<String> gameIds) {
-        List<ItadPriceResult> allResults = new ArrayList<>();
+    public List<ItadPriceResponse> prices(List<String> gameIds) {
+        List<ItadPriceResponse> allResults = new ArrayList<>();
 
         for (int i = 0; i < gameIds.size(); i += PRICE_CHUNK_SIZE) {
             int end = Math.min(i + PRICE_CHUNK_SIZE, gameIds.size());
@@ -105,7 +105,7 @@ public class ItadClient {
     }
 
     // 스팀 가격 이력(최근 3개월) 조회 (게임 상세 화면의 가격 추이 그래프용)
-    public List<ItadHistoryResult> history(String itadId) {
+    public List<ItadHistoryResponse> history(String itadId) {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/games/history/v2")
@@ -115,7 +115,7 @@ public class ItadClient {
                         .queryParam("shops", 61)
                         .build())
                 .retrieve()
-                .body(new ParameterizedTypeReference<List<ItadHistoryResult>>() {});
+                .body(new ParameterizedTypeReference<List<ItadHistoryResponse>>() {});
     }
 
     // 현재 할인 중인 게임 목록 조회(전체 게임 둘러보기 화면용, offset 기반 페이지네이션)
@@ -135,7 +135,7 @@ public class ItadClient {
 
     // 게임 ID 200개 이하로 이루어진 chunk 하나의 가격을 ITAD 가격 조회 API로 실제 요청
     // 429가 오면 Retry-After만큼 기다렸다가 재시도, MAX_RETRY_COUNT만큼 계속 실패하면 포기하고 예외 발생
-    private List<ItadPriceResult> requestPricesWithRetry(List<String> chunk) {
+    private List<ItadPriceResponse> requestPricesWithRetry(List<String> chunk) {
         int attempt = 0;
 
         while (true) {
@@ -148,7 +148,7 @@ public class ItadClient {
                                 .build())
                         .body(chunk)
                         .retrieve()
-                        .body(new ParameterizedTypeReference<List<ItadPriceResult>>() {});
+                        .body(new ParameterizedTypeReference<List<ItadPriceResponse>>() {});
             } catch (HttpClientErrorException.TooManyRequests e) {
                 attempt++;
                 if (attempt >= MAX_RETRY_COUNT) {

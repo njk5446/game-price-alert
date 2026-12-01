@@ -8,7 +8,7 @@ import java.time.OffsetDateTime;
 // 매일의 가격이 아니라, 가격이 실제로 바뀐 시점마다 하나씩 찍힌 로그
 // 이 리스트를 시간순으로 이으면 가격 추이 그래프가 됨
 @Getter
-public class ItadHistoryResult {
+public class ItadHistoryResponse {
 
     private OffsetDateTime timestamp; // 가격이 이 값으로 바뀐 시점 (현재가격)
     private Shop shop; // 어느 스토어에서 바뀐 가격인지

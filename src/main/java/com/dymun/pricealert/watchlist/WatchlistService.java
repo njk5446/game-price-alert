@@ -3,6 +3,7 @@ package com.dymun.pricealert.watchlist;
 import com.dymun.pricealert.game.Game;
 import com.dymun.pricealert.game.GameRepository;
 import com.dymun.pricealert.user.User;
+import com.dymun.pricealert.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,27 +19,30 @@ public class WatchlistService {
 
     private final WatchlistRepository watchlistRepository;
     private final GameRepository gameRepository;
+    private final UserRepository userRepository;
 
     // 찜하기/찜취소 토글: 이미 찜한 상태면 취소, 아니면 목표가와 함께 새로 찜
-    public ToggleWatchResponse toggleWatch(User user, Long gameId, Integer targetPrice) {
+    public ToggleWatchResponse toggleWatch(Long userId, Long gameId, Integer targetPrice) {
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 게임을 찾을 수 없습니다"));
 
-        Optional<Watchlist> existing = watchlistRepository.findByUserAndGame(user, game);
+        Optional<Watchlist> existing = watchlistRepository.findByUserIdAndGameId(userId, gameId);
 
         if (existing.isPresent()) {
             watchlistRepository.delete(existing.get());
             return new ToggleWatchResponse(false, null);
         } else {
+            // 새 찜에 연결할 사용자: 조회 쿼리 없이 id로 참조만 가져옴
+            User user = userRepository.getReferenceById(userId);
             Watchlist newWatchlist = new Watchlist(user, game, targetPrice);
             Watchlist saved = watchlistRepository.save(newWatchlist);
             return new ToggleWatchResponse(true, saved.getId());
         }
     }
     // 내 찜 목록 조회
-    public List<WatchlistResponse> getMyWatchList(User user) {
+    public List<WatchlistResponse> getMyWatchList(Long userId) {
         List<WatchlistResponse> responses = new ArrayList<>();
-        for (Watchlist watchlist : watchlistRepository.findByUserWithGame(user)) {
+        for (Watchlist watchlist : watchlistRepository.findByUserIdWithGame(userId)) {
             responses.add(WatchlistResponse.from(watchlist));
         }
         return responses;
@@ -47,11 +51,11 @@ public class WatchlistService {
 
     // 목표가 수정 (게임 상세화면): 본인의 찜만 수정 가능
     @Transactional
-    public void updateTargetPrice(User user, Long watchListId, Integer newTargetPrice) {
+    public void updateTargetPrice(Long userId, Long watchListId, Integer newTargetPrice) {
         Watchlist watchlist = watchlistRepository.findById(watchListId)
                 .orElseThrow(() -> new IllegalArgumentException("찜 항목을 찾을 수 없습니다."));
 
-        if (!watchlist.getUser().getId().equals(user.getId())) {
+        if (!watchlist.getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("본인의 찜만 수정할 수 있습니다.");
         }
 

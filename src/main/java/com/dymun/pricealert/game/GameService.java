@@ -1,11 +1,11 @@
 package com.dymun.pricealert.game;
 
 import com.dymun.pricealert.external.itad.ItadClient;
-import com.dymun.pricealert.external.itad.dto.ItadGameInfo;
-import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
+import com.dymun.pricealert.external.itad.dto.ItadGameInfoResponse;
+import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
-import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
-import com.dymun.pricealert.external.itad.dto.ItadSearchResult;
+import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
+import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -58,7 +58,7 @@ public class GameService {
 
         Game game = gameRepository.findByItadId(itadId)
                 .orElseGet(() -> {
-                    ItadGameInfo info = itadClient.info(itadId.toString())
+                    ItadGameInfoResponse info = itadClient.info(itadId.toString())
                             .orElseThrow(() -> new IllegalArgumentException("해당 게임을 찾을 수 없습니다"));
 
                     // 검색은 game 타입만 보여주지만, id를 직접 보내면 dlc/package도 등록될 수 있어 서버에서 한 번 더 확인
@@ -67,7 +67,7 @@ public class GameService {
                     }
 
                     // 이미지 정보(assets)가 비어 있을 수 있음 (이미지 컬럼은 nullable)
-                    ItadGameInfo.Assets assets = info.getAssets();
+                    ItadGameInfoResponse.Assets assets = info.getAssets();
                     String boxart = assets != null ? assets.getBoxart() : null;
                     String banner400 = assets != null ? assets.getBanner400() : null;
 
@@ -94,7 +94,7 @@ public class GameService {
     // 게임 검색 (자동완성): ITAD search 결과 중 game 타입만 반환 (dlc, package 등 제외)
     public List<GameSearchResponse> search(String title) {
         List<GameSearchResponse> games = new ArrayList<>();
-        for (ItadSearchResult result : itadClient.search(title)) {
+        for (ItadSearchResponse result : itadClient.search(title)) {
             if ("game".equals(result.getType())) {
                 games.add(GameSearchResponse.from(result));
             }
@@ -142,15 +142,15 @@ public class GameService {
 
         String itadId = game.getItadId().toString();
 
-        List<ItadPriceResult> priceResults = itadClient.prices(List.of(itadId));
-        List<ItadHistoryResult> historyResults = itadClient.history(itadId);
+        List<ItadPriceResponse> priceResults = itadClient.prices(List.of(itadId));
+        List<ItadHistoryResponse> historyResults = itadClient.history(itadId);
 
         if (priceResults.isEmpty()) {
             throw new IllegalArgumentException("ITAD에서 가격 정보를 찾을 수 없습니다.");
         }
 
-        ItadPriceResult priceResult = priceResults.get(0); // 상세화면에선 itadId 하나만 가져오니까 첫번째값만 있어서 0으로 가져옴
-        ItadPriceResult.Deal steamDeal = priceResult.getSteamDeal();
+        ItadPriceResponse priceResult = priceResults.get(0); // 상세화면에선 itadId 하나만 가져오니까 첫번째값만 있어서 0으로 가져옴
+        ItadPriceResponse.Deal steamDeal = priceResult.getSteamDeal();
 
         Integer currentPrice = null;
         Integer discountRate = null;

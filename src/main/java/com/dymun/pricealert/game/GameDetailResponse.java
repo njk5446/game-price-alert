@@ -1,7 +1,7 @@
 package com.dymun.pricealert.game;
 
-import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
-import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
+import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
+import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -17,6 +17,6 @@ public class GameDetailResponse {
     private final Integer discountRate; // 할인율(%) (할인 없으면 0, 게임 자체가 없으면 null)
     private final String saleEndsAt; // 할인 종료 시점 (할인 없으면 null)
     private final String flag; // 할인 배지 - N: 새 역대 최저가, H: 역대 최저가, S: 스토어 최저가 (없으면 null)
-    private final ItadPriceResult.HistoryLow historyLow; // 역대 최저가 (전체/1년/3개월)
-    private final List<ItadHistoryResult> priceHistory; // 최근 3개월 가격 변동 이력
+    private final ItadPriceResponse.HistoryLow historyLow; // 역대 최저가 (전체/1년/3개월)
+    private final List<ItadHistoryResponse> priceHistory; // 최근 3개월 가격 변동 이력
 }

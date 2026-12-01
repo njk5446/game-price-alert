@@ -4,7 +4,7 @@ import com.dymun.pricealert.notification.NotificationService;
 import com.dymun.pricealert.watchlist.Watchlist;
 import com.dymun.pricealert.watchlist.WatchlistRepository;
 import com.dymun.pricealert.external.itad.ItadClient;
-import com.dymun.pricealert.external.itad.dto.ItadPriceResult;
+import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,20 +40,20 @@ public class PriceCheckService {
         }
 
         // 3. ITAD에 한번에 가격 물어보기
-        List<ItadPriceResult> priceResults = itadClient.prices(itadIds);
+        List<ItadPriceResponse> priceResults = itadClient.prices(itadIds);
 
         // 4. 찜 목록을 하나씩 다 조회하고, 가격을 확인하고 처리
         for (Watchlist watchlist : allWatchlists) {
             String itadId = watchlist.getGame().getItadId().toString();
 
             // 4-1. priceResults 중에서, 이 게임에 해당하는 결과 찾기
-            ItadPriceResult matchedResult = findMatchingResult(priceResults, itadId);
+            ItadPriceResponse matchedResult = findMatchingResult(priceResults, itadId);
             if (matchedResult == null) {
                 continue; // 못 찾으면 이 watchlist는 건너뜀
             }
 
             // 4-2. 그 결과에서 스팀 가격만 꺼내기
-            ItadPriceResult.Deal steamDeal = matchedResult.getSteamDeal();
+            ItadPriceResponse.Deal steamDeal = matchedResult.getSteamDeal();
             if (steamDeal == null) {
                 continue; // 스팀 가격이 없으면 건너뜀
             }
@@ -65,8 +65,8 @@ public class PriceCheckService {
     }
 
     // priceResults 중에서 itadId가 일치하는 것을 찾는 메서드
-    private ItadPriceResult findMatchingResult(List<ItadPriceResult> priceResults, String itadId) {
-        for (ItadPriceResult result : priceResults) {
+    private ItadPriceResponse findMatchingResult(List<ItadPriceResponse> priceResults, String itadId) {
+        for (ItadPriceResponse result : priceResults) {
             if (result.getId().equals(itadId)) {
                 return result;
             }
