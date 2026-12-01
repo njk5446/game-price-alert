@@ -166,6 +166,11 @@ public class GameService {
             flag = steamDeal.getFlag();
         }
 
+        List<GameDetailResponse.PriceHistoryItem> priceHistory = new ArrayList<>();
+        for (ItadHistoryResponse history : historyResults) {
+            priceHistory.add(GameDetailResponse.PriceHistoryItem.from(history));
+        }
+
         return new GameDetailResponse(
                 game.getTitle(),
                 game.getBoxArtUrl(),
@@ -173,8 +178,8 @@ public class GameService {
                 discountRate,
                 saleEndsAt,
                 flag,
-                priceResult.getHistoryLow(),
-                historyResults
+                GameDetailResponse.HistoryLow.from(priceResult.getHistoryLow()),
+                priceHistory
         );
     }
 

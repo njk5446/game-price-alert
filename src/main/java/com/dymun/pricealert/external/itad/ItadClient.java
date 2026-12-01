@@ -145,6 +145,7 @@ public class ItadClient {
                                 .path("/games/prices/v3")
                                 .queryParam("key", itadProperties.getKey())
                                 .queryParam("country", "KR")
+                                .queryParam("shops", 61)
                                 .build())
                         .body(chunk)
                         .retrieve()

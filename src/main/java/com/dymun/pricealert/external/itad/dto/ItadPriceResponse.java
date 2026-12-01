@@ -76,12 +76,21 @@ public class ItadPriceResponse {
         private String currency; // 통화 코드 (KRW, USD 등)
     }
 
-    // deals가 비어있으면(스팀에서 안 팔리는 경우) null, 있으면 그 가격 (shops=61로 요청했으므로 deals엔 스팀만 들어있음)
+    private static final int STEAM_SHOP_ID = 61;
+
+    // deals 중 스팀(shop id 61)의 거래만 반환, 스팀에서 안 팔리면 null
+    // prices API는 스토어를 걸러서 보내주지 않으므로(deals에 다른 스토어도 섞여 옴) 응답에서 직접 스팀을 찾는다
     public Deal getSteamDeal() {
-        if (deals.isEmpty()) {
+        if (deals == null) {
             return null;
         }
-        return deals.get(0);
+        for (Deal deal : deals) {
+            if (deal.getShop() != null && deal.getShop().getId() != null
+                    && deal.getShop().getId() == STEAM_SHOP_ID) {
+                return deal;
+            }
+        }
+        return null;
     }
 
 }
