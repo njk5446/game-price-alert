@@ -1,4 +1,4 @@
-package com.dymun.pricealert.config;
+package com.dymun.pricealert.global.config;
 
 import lombok.Getter;
 import lombok.Setter;

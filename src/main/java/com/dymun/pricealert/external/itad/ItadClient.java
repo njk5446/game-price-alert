@@ -1,6 +1,6 @@
 package com.dymun.pricealert.external.itad;
 
-import com.dymun.pricealert.config.ItadProperties;
+import com.dymun.pricealert.global.config.ItadProperties;
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResult;
 import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResult;

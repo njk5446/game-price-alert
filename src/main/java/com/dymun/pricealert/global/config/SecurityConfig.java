@@ -1,4 +1,4 @@
-package com.dymun.pricealert.config;
+package com.dymun.pricealert.global.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

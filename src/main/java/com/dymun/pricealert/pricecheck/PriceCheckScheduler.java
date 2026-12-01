@@ -1,4 +1,4 @@
-package com.dymun.pricealert.batch;
+package com.dymun.pricealert.pricecheck;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
