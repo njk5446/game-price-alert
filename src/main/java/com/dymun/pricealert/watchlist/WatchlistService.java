@@ -24,6 +24,8 @@ public class WatchlistService {
     private final UserRepository userRepository;
 
     // 찜하기/찜취소 토글: 이미 찜한 상태면 취소, 아니면 목표가와 함께 새로 찜
+    // 조회 후 삭제/저장이 한 묶음이라 하나의 트랜잭션으로 처리
+    @Transactional
     public ToggleWatchResponse toggleWatch(Long userId, Long gameId, Integer targetPrice) {
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new NotFoundException("해당 게임을 찾을 수 없습니다"));
@@ -41,7 +43,8 @@ public class WatchlistService {
             return new ToggleWatchResponse(true, saved.getId());
         }
     }
-    // 내 찜 목록 조회
+    // 내 찜 목록 조회 (읽기 전용)
+    @Transactional(readOnly = true)
     public List<WatchlistResponse> getMyWatchList(Long userId) {
         List<WatchlistResponse> responses = new ArrayList<>();
         for (Watchlist watchlist : watchlistRepository.findByUserIdWithGame(userId)) {
