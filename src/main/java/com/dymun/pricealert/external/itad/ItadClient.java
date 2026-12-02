@@ -2,7 +2,6 @@ package com.dymun.pricealert.external.itad;
 
 import com.dymun.pricealert.global.config.ItadProperties;
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
-import com.dymun.pricealert.external.itad.dto.ItadLookupResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
@@ -32,18 +31,6 @@ public class ItadClient {
     public ItadClient(ItadProperties itadProperties) {
         this.itadProperties = itadProperties;
         this.restClient = RestClient.create(itadProperties.getBaseUrl());
-    }
-
-    // 스팀 appid로 ITAD 게임 ID 조회 (스팀 링크 등록 경로에서 사용)
-    public ItadLookupResponse lookup(Integer steamAppid) {
-        return restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/games/lookup/v1")
-                        .queryParam("key", itadProperties.getKey())
-                        .queryParam("appid", steamAppid)
-                        .build())
-                .retrieve()
-                .body(ItadLookupResponse.class);
     }
 
     // itadId로 게임 기본 정보(제목, 이미지) 조회 (검색 경로 등록 시 클라이언트 값을 믿지 않고 서버가 직접 확인)

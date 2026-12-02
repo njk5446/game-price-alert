@@ -3,8 +3,8 @@ package com.dymun.pricealert.external.itad.dto;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// ITAD 게임 정보(info) API 응답 - itadId로 게임의 기본 정보를 조회할 때 사용 (검색 경로 등록 시 서버가 직접 확인)
-// lookup 응답과 달리 game 객체로 감싸지 않고, 최상위에 바로 id/title/assets가 온다. 쓰는 필드만 선언
+// ITAD 게임 정보(info) API 응답 - itadId로 게임의 기본 정보를 조회할 때 사용 (찜하기, 상세조회에서 서버가 직접 확인)
+// 최상위에 바로 id/title/assets가 온다. 쓰는 필드만 선언
 @Getter
 @NoArgsConstructor
 public class ItadGameInfoResponse {

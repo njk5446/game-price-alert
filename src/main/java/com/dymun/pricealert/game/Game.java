@@ -21,9 +21,6 @@ public class Game {
     @Column(nullable = false, unique = true)
     private UUID itadId;
 
-    @Column(unique = true)
-    private Integer steamAppid;
-
     @Column(nullable = false)
     private String title;
 
@@ -36,9 +33,8 @@ public class Game {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    public Game(UUID itadId, Integer steamAppid, String title, String boxArtUrl, String bannerUrl) {
+    public Game(UUID itadId, String title, String boxArtUrl, String bannerUrl) {
         this.itadId = itadId;
-        this.steamAppid = steamAppid;
         this.title = title;
         this.boxArtUrl = boxArtUrl;
         this.bannerUrl = bannerUrl;

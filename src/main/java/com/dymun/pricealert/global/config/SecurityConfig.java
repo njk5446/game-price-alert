@@ -2,6 +2,7 @@ package com.dymun.pricealert.global.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -35,9 +36,9 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable()) // 기본 로그인 폼 끄기 (React가 화면 담당)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll() // 게임 조회(검색, 상세, 할인 목록)만 로그인 없이 허용
                         .requestMatchers(
                                 "/api/auth/**",
-                                "/api/games/**",
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml",
                                 "/swagger-ui/**",

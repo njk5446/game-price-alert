@@ -7,9 +7,6 @@ import java.util.UUID;
 
 public interface GameRepository extends JpaRepository<Game, Long> {
 
-    // 자동완성 안 나올 시 스팀 링크로 해당 게임 등록 시 중복 확인
-    Optional<Game> findBySteamAppid(Integer steamAppid);
-
-    // 검색어 입력 후 자동완성된 게임들 중 클릭 후 이미 등록된 게임인지 중복 확인
+    // 찜하려는 게임이 이미 저장돼 있는지 확인 (있으면 그 게임을 재사용, 없으면 ITAD에서 확인해서 저장)
     Optional<Game> findByItadId(UUID itadID);
 }

@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Tag(name="Game", description = "게임 검색/등록 API")
+@Tag(name="Game", description = "게임 검색/조회 API")
 @RestController
 @RequestMapping("/api/games")
 @RequiredArgsConstructor
@@ -21,18 +21,6 @@ public class GameController {
     @GetMapping("/search")
     public List<GameSearchResponse> search(@RequestParam String title) {
         return gameService.search(title);
-    }
-
-    @Operation(summary = "스팀 링크로 게임 등록", description = "스팀 상점 링크를 붙여넣어 게임을 등록")
-    @PostMapping("/register/steam")
-    public GameResponse registerBySteamUrl(@RequestBody SteamRegisterRequest req) {
-        return gameService.registerBySteamUrl(req.getSteamUrl());
-    }
-
-    @Operation(summary = "검색 결과로 게임 등록", description = "자동완성에서 선택한 게임의 ID로 등록 (제목/이미지는 서버가 ITAD에서 직접 조회)")
-    @PostMapping("/register/search")
-    public GameResponse registerFromSearchResult(@RequestBody SearchResultRegisterRequest req) {
-        return gameService.registerFromSearchResult(req.getItadId());
     }
 
     @Operation(summary = "게임 상세조회", description = "현재가, 역대 최저가, 가격 추이를 조회")
