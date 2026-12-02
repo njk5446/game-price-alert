@@ -13,10 +13,10 @@ public interface WatchlistRepository extends JpaRepository<Watchlist, Long> {
     @Query("SELECT w FROM Watchlist w JOIN FETCH w.game WHERE w.user.id = :userId")
     List<Watchlist> findByUserIdWithGame(@Param("userId") Long userId);
 
-    // 이 사용자가 이 게임을 이미 찜했는지 확인 (있으면 그 찜, 없으면 빈 값) - 찜하기/취소 토글에서 사용
+    // 이 사용자가 이 게임을 이미 찜했는지 확인 (있으면 그 찜, 없으면 빈 값) - 찜하기에서 중복 확인에 사용
     Optional<Watchlist> findByUserIdAndGameId(Long userId, Long gameId);
 
-    // 모든 사용자의 찜 전체
+    // 모든 사용자의 찜 전체 (가격 확인 배치에서 사용)
     @Query("SELECT w FROM Watchlist w JOIN FETCH w.game JOIN FETCH w.user")
     List<Watchlist> findAllWithGameAndUser();
 }
