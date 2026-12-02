@@ -3,6 +3,7 @@ package com.dymun.pricealert.watchlist;
 import com.dymun.pricealert.user.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +27,7 @@ public class WatchlistController {
     @Operation(summary = "찜하기", description = "게임을 목표가와 함께 찜 (이미 찜한 게임이면 409)")
     @PostMapping
     public WatchlistResponse addWatch(@AuthenticationPrincipal CustomUserDetails userDetails,
-                                      @RequestBody AddWatchRequest req) {
+                                      @Valid @RequestBody AddWatchRequest req) {
         return watchlistService.addWatch(userDetails.getUserId(), req.getItadId(), req.getTargetPrice());
     }
 
@@ -41,7 +42,7 @@ public class WatchlistController {
     @PutMapping("/{watchlistId}")
     public void updateTargetPrice(@AuthenticationPrincipal CustomUserDetails userDetails,
                                   @PathVariable Long watchlistId,
-                                  @RequestBody UpdateTargetPriceRequest req) {
+                                  @Valid @RequestBody UpdateTargetPriceRequest req) {
         watchlistService.updateTargetPrice(userDetails.getUserId(), watchlistId, req.getNewTargetPrice());
     }
 }

@@ -30,11 +30,16 @@ public class SecurityConfig {
 
     // 요청 경로별 접근 권한 설정 (어떤 요청은 로그인 없이, 어떤 요청은 로그인 필요)
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   RestAuthenticationEntryPoint authenticationEntryPoint,
+                                                   RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 .csrf(csrf -> csrf.disable()) // CSRF(위조요청방지) 보호를 끔. 보통 React처럼 프론트 백엔드가 분리된 구조에서는 끄고 토큰 방식으로 보안을 처리
                 .formLogin(form -> form.disable()) // 기본 로그인 폼 끄기 (React가 화면 담당)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(authenticationEntryPoint) // 로그인 필요 -> 401 + JSON
+                        .accessDeniedHandler(accessDeniedHandler)) // 권한 없음 -> 403 + JSON
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll() // 게임 조회(검색, 상세, 할인 목록)만 로그인 없이 허용
                         .requestMatchers(

@@ -2,11 +2,14 @@ package com.dymun.pricealert.user;
 
 import com.dymun.pricealert.global.exception.ConflictException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -17,7 +20,9 @@ public class UserService {
     private final AuthenticationManager authenticationManager;
 
     // 회원가입: 이메일 중복 체크 후 비밀번호 암호화해서 저장
-    public void signUp(String email, String rawPassword) {
+    public void signUp(String rawEmail, String rawPassword) {
+        String email = normalizeEmail(rawEmail);
+
         // 1. 이메일 중복 체크
         if (userRepository.findByEmail(email).isPresent()) {
             throw new ConflictException("이미 가입된 이메일입니다.");
@@ -26,15 +31,24 @@ public class UserService {
         // 2. 비밀번호 암호화
         String encodedPassword = passwordEncoder.encode(rawPassword);
 
-        // 3. User 생성 및 저장
+        // 3. User 생성 및 저장 (확인 이후 같은 이메일이 동시에 가입되어 유니크 제약에 걸리면 중복으로 처리)
         User newUser = new User(email, encodedPassword);
-        userRepository.save(newUser);
+        try {
+            userRepository.save(newUser);
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("이미 가입된 이메일입니다.");
+        }
     }
 
     // 로그인 인증 처리
-    public Authentication login(String email, String  rawPassword) {
+    public Authentication login(String rawEmail, String rawPassword) {
         return authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(email, rawPassword)
+                new UsernamePasswordAuthenticationToken(normalizeEmail(rawEmail), rawPassword)
         );
+    }
+
+    // 이메일은 앞뒤 공백을 지우고 소문자로 통일해서 저장/조회: A@x.com과 a@x.com이 다른 계정으로 가입되는 것을 막음
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

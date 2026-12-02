@@ -3,6 +3,7 @@ package com.dymun.pricealert.user;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,13 +27,13 @@ public class AuthController {
 
     @Operation(summary = "회원가입", description = "이메일과 비밀번호로 회원가입합니다.")
     @PostMapping("/signup")
-    public void signUp(@RequestBody SignUpRequest req) {
+    public void signUp(@Valid @RequestBody SignUpRequest req) {
         userService.signUp(req.getEmail(), req.getPassword());
     }
 
     @Operation(summary = "로그인", description = "이메일과 비밀번호로 로그인합니다.")
     @PostMapping("/login")
-    public void login(@RequestBody LoginRequest req, HttpServletRequest httpRequest) {
+    public void login(@Valid @RequestBody LoginRequest req, HttpServletRequest httpRequest) {
         // 이메일+비밀번호로 인증 시도 (틀리면 예외 발생)
         Authentication authentication = userService.login(req.getEmail(), req.getPassword());
 
