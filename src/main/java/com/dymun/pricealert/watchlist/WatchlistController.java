@@ -23,12 +23,18 @@ public class WatchlistController {
         return watchlistService.getMyWatchList(userDetails.getUserId());
     }
 
-    // 찜하기/찜취소 토글: watched가 true면 새로 찜하기, false면 찜 취소
-    @Operation(summary = "찜하기/찜취소", description = "이미 찜했으면 취소, 아니면 목표가와 함께 새로 찜하기")
+    @Operation(summary = "찜하기", description = "게임을 목표가와 함께 찜 (이미 찜한 게임이면 409)")
     @PostMapping
-    public ToggleWatchResponse toggleWatch(@AuthenticationPrincipal CustomUserDetails userDetails,
-                                           @RequestBody ToggleWatchRequest req) {
-        return watchlistService.toggleWatch(userDetails.getUserId(),req.getGameId(), req.getTargetPrice());
+    public WatchlistResponse addWatch(@AuthenticationPrincipal CustomUserDetails userDetails,
+                                      @RequestBody AddWatchRequest req) {
+        return watchlistService.addWatch(userDetails.getUserId(), req.getGameId(), req.getTargetPrice());
+    }
+
+    @Operation(summary = "찜 삭제", description = "찜한 게임을 삭제 (본인의 찜만 가능)")
+    @DeleteMapping("/{watchlistId}")
+    public void removeWatch(@AuthenticationPrincipal CustomUserDetails userDetails,
+                            @PathVariable Long watchlistId) {
+        watchlistService.removeWatch(userDetails.getUserId(), watchlistId);
     }
 
     @Operation(summary = "목표가 수정", description = "찜한 게임의 목표가를 수정")
