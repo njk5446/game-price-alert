@@ -5,12 +5,14 @@ import com.dymun.pricealert.watchlist.WatchlistRepository;
 import com.dymun.pricealert.external.itad.ItadClient;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
 // 가격 확인 배치 로직: 찜한 게임들의 가격을 확인해서 목표가 도달 시 알림 발송
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PriceCheckService {
@@ -40,7 +42,9 @@ public class PriceCheckService {
         // 3. ITAD에 한번에 가격 물어보기
         List<ItadPriceResponse> priceResults = itadClient.prices(itadIds);
 
-        // 4. 찜 목록을 하나씩 다 조회하고, 가격을 확인하고 처리
+        // 4. 찜 목록을 하나씩 다 조회하고, 가격을 확인하고 처리 (한 건이 실패해도 나머지는 계속 처리)
+        int successCount = 0;
+        int failCount = 0;
         for (Watchlist watchlist : allWatchlists) {
             String itadId = watchlist.getGame().getItadId().toString();
 
@@ -58,9 +62,18 @@ public class PriceCheckService {
             Integer steamPrice = steamDeal.getPrice().getAmountInt();
 
             // 4-3. 찜 한 건 처리 (이 호출 안에서만 트랜잭션이 걸림)
-            priceCheckProcessor.process(watchlist.getId(), steamPrice);
+            // 실패하면 그 건만 롤백되므로, 로그만 남기고 다음 건으로 넘어감 (다음 배치 때 다시 시도됨)
+            try {
+                priceCheckProcessor.process(watchlist.getId(), steamPrice);
+                successCount++;
+            } catch (Exception e) {
+                failCount++;
+                log.error("가격 처리 실패 - watchlistId={}, itadId={}", watchlist.getId(), itadId, e);
+            }
         }
 
+        // 5. 결과 요약: 일부만 실패했는지, 전부 실패했는지(공통 장애) 한눈에 구분하기 위함
+        log.info("가격 체크 완료 - 전체 {}건, 성공 {}건, 실패 {}건", allWatchlists.size(), successCount, failCount);
     }
 
     // priceResults 중에서 itadId가 일치하는 것을 찾는 메서드
