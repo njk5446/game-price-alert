@@ -13,6 +13,7 @@ import java.util.List;
 @Getter
 @RequiredArgsConstructor
 public class GameDetailResponse {
+    private final String itadId; // ITAD 게임 ID (이 게임을 찜할 때 사용)
     private final String title; // 게임 제목
     private final String boxart; // 카드/목록용 이미지
     private final Integer currentPrice; // 현재 가격

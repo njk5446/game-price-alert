@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class WatchlistResponse {
     private final Long watchlistId; // 목표가 수정 API에 사용
-    private final Long gameId; // 게임 상세조회 API에 사용
+    private final String itadId; // 게임 상세조회 API에 사용
     private final String title; // 게임 제목
     private final String boxart; // 카드/목록용 이미지
     private final Integer targetPrice; // 내가 정한 목표가
@@ -22,7 +22,7 @@ public class WatchlistResponse {
     public static WatchlistResponse from(Watchlist watchlist) {
         return new WatchlistResponse(
                 watchlist.getId(),
-                watchlist.getGame().getId(),
+                watchlist.getGame().getItadId().toString(),
                 watchlist.getGame().getTitle(),
                 watchlist.getGame().getBoxArtUrl(),
                 watchlist.getTargetPrice(),

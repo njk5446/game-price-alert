@@ -78,7 +78,7 @@ public class GameService {
 
                     // 검색은 game 타입만 보여주지만, id를 직접 보내면 dlc/package도 저장될 수 있어 서버에서 한 번 더 확인
                     if (!"game".equals(info.getType())) {
-                        throw new BadRequestException("게임만 등록할 수 있습니다");
+                        throw new BadRequestException("게임만 지원합니다");
                     }
 
                     // 이미지 정보(assets)가 비어 있을 수 있음 (이미지 컬럼은 nullable)
@@ -164,9 +164,9 @@ public class GameService {
 
 
     // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 응답으로 조립
-    public GameDetailResponse getGameDetail(Long gameId) {
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new NotFoundException("게임을 찾을 수 없습니다."));
+    // 찜하기 전의 게임도 볼 수 있어야 하므로 itadId로 조회: DB에 있으면 저장된 제목/이미지를 쓰고, 없으면 ITAD에서 가져옴 (저장은 하지 않음)
+    public GameDetailResponse getGameDetail(String itadIdStr) {
+        Game game = prepareGame(itadIdStr);
 
         String itadId = game.getItadId().toString();
 
@@ -198,6 +198,7 @@ public class GameService {
         }
 
         return new GameDetailResponse(
+                itadId,
                 game.getTitle(),
                 game.getBoxArtUrl(),
                 currentPrice,
