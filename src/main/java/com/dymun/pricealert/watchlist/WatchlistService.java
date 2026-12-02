@@ -1,12 +1,10 @@
 package com.dymun.pricealert.watchlist;
 
 import com.dymun.pricealert.game.Game;
-import com.dymun.pricealert.game.GameRepository;
+import com.dymun.pricealert.game.GameService;
 import com.dymun.pricealert.global.exception.ConflictException;
 import com.dymun.pricealert.global.exception.ForbiddenException;
 import com.dymun.pricealert.global.exception.NotFoundException;
-import com.dymun.pricealert.user.User;
-import com.dymun.pricealert.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -21,29 +19,29 @@ import java.util.List;
 public class WatchlistService {
 
     private final WatchlistRepository watchlistRepository;
-    private final GameRepository gameRepository;
-    private final UserRepository userRepository;
+    private final GameService gameService;
+    private final AddWatchProcessor addWatchProcessor;
 
     // 찜하기: 목표가와 함께 새로 찜, 이미 찜한 게임이면 409
-    // 조회 후 저장이 한 묶음이라 하나의 트랜잭션으로 처리
-    @Transactional
-    public WatchlistResponse addWatch(Long userId, Long gameId, Integer targetPrice) {
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new NotFoundException("해당 게임을 찾을 수 없습니다"));
+    // 이 메서드는 트랜잭션 없이 순서만 조율한다: ① 게임 준비(필요하면 ITAD 호출) → ② 저장(AddWatchProcessor, 트랜잭션)
+    // 외부 API 호출을 트랜잭션 밖에 두면서, 새 게임 저장과 찜 저장은 하나로 묶기 위한 구조
+    public WatchlistResponse addWatch(Long userId, String itadId, Integer targetPrice) {
+        Game game = gameService.prepareGame(itadId);
 
-        if (watchlistRepository.findByUserIdAndGameId(userId, gameId).isPresent()) {
-            throw new ConflictException("이미 찜한 게임입니다.");
-        }
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다"));
-        Watchlist newWatchlist = new Watchlist(user, game, targetPrice);
-
-        // 같은 사용자의 동시 요청이 위 확인 이후에 먼저 저장했다면 유니크 제약(user_id, game_id)에 걸림 -> 409
         try {
-            return WatchlistResponse.from(watchlistRepository.save(newWatchlist));
+            return addWatchProcessor.process(userId, game, targetPrice);
         } catch (DataIntegrityViolationException e) {
-            throw new ConflictException("이미 찜한 게임입니다.");
+            // 동시 요청이 먼저 게임이나 찜을 저장해서 유니크 제약에 걸림 (트랜잭션 안에서는 복구할 수 없으므로 바깥에서 한 번 더 시도)
+            // 두 번째 시도에서는 게임이 이미 저장돼 있어서, 찜이 중복이면 409, 아니면 정상 저장됨
+            return retryAddWatch(userId, itadId, targetPrice);
+        }
+    }
+
+    private WatchlistResponse retryAddWatch(Long userId, String itadId, Integer targetPrice) {
+        try {
+            return addWatchProcessor.process(userId, gameService.prepareGame(itadId), targetPrice);
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("동시에 처리된 요청입니다. 잠시 후 다시 시도해 주세요.");
         }
     }
 

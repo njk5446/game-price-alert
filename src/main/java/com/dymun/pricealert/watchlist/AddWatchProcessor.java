@@ -1,0 +1,39 @@
+package com.dymun.pricealert.watchlist;
+
+import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.GameRepository;
+import com.dymun.pricealert.global.exception.ConflictException;
+import com.dymun.pricealert.global.exception.NotFoundException;
+import com.dymun.pricealert.user.User;
+import com.dymun.pricealert.user.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+// 찜하기의 DB 저장을 담당: 새 게임 저장과 찜 저장을 하나의 트랜잭션으로 묶어서, 찜이 실패하면 새 게임도 함께 취소되게 함
+// WatchlistService 안의 메서드로 두면 같은 클래스 안에서 호출하게 되어 @Transactional이 적용되지 않으므로 별도 빈으로 분리
+// (외부 API 호출은 WatchlistService가 이 메서드를 부르기 전에 끝내므로, 이 트랜잭션 안에는 외부 호출이 없음)
+@Component
+@RequiredArgsConstructor
+public class AddWatchProcessor {
+
+    private final WatchlistRepository watchlistRepository;
+    private final GameRepository gameRepository;
+    private final UserRepository userRepository;
+
+    // game: GameService.prepareGame이 준비한 게임. id가 null이면 아직 저장되지 않은 새 게임이므로 여기서 저장
+    @Transactional
+    public WatchlistResponse process(Long userId, Game game, Integer targetPrice) {
+        Game savedGame = (game.getId() == null) ? gameRepository.save(game) : game;
+
+        if (watchlistRepository.findByUserIdAndGameId(userId, savedGame.getId()).isPresent()) {
+            throw new ConflictException("이미 찜한 게임입니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다"));
+
+        Watchlist saved = watchlistRepository.save(new Watchlist(user, savedGame, targetPrice));
+        return WatchlistResponse.from(saved);
+    }
+}

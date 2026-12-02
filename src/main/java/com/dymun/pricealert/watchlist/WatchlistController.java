@@ -27,7 +27,7 @@ public class WatchlistController {
     @PostMapping
     public WatchlistResponse addWatch(@AuthenticationPrincipal CustomUserDetails userDetails,
                                       @RequestBody AddWatchRequest req) {
-        return watchlistService.addWatch(userDetails.getUserId(), req.getGameId(), req.getTargetPrice());
+        return watchlistService.addWatch(userDetails.getUserId(), req.getItadId(), req.getTargetPrice());
     }
 
     @Operation(summary = "찜 삭제", description = "찜한 게임을 삭제 (본인의 찜만 가능)")

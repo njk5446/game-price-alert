@@ -7,6 +7,6 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 public class AddWatchRequest {
-    private Long gameId;
+    private String itadId; // ITAD 게임 ID (검색 결과에서 선택한 게임)
     private Integer targetPrice;
 }
