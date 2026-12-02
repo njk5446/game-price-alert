@@ -1,12 +1,15 @@
 package com.dymun.pricealert.global.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.RestClientException;
 
 // 모든 Controller의 예외를 한 곳에서 처리
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -40,6 +43,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)  // 409
                 .body(new ErrorResponse(e.getMessage()));
+    }
+
+    // 외부 서비스(ITAD) 호출 실패: 5xx, 연결 실패, 타임아웃, 호출 한도 초과 등 - 우리 서버 문제가 아니라 상대 서버 문제이므로 502
+    // 여기서 잡으면 스프링이 자동으로 남기던 에러 로그가 사라지므로, 원인을 알 수 있게 직접 남긴다
+    @ExceptionHandler({ExternalApiException.class, RestClientException.class})
+    public ResponseEntity<ErrorResponse> handleExternalApiException(Exception e) {
+        log.error("외부 API 호출 실패", e);
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)  // 502
+                .body(new ErrorResponse("가격 정보 서비스에 일시적으로 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."));
     }
 
     // 로그인 시 비밀번호가 틀렸을 때

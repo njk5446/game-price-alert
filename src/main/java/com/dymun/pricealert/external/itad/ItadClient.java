@@ -1,6 +1,5 @@
 package com.dymun.pricealert.external.itad;
 
-import com.dymun.pricealert.global.config.ItadProperties;
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
@@ -20,7 +19,6 @@ import java.util.Optional;
 public class ItadClient {
 
     private final RestClient restClient;
-    private final ItadProperties itadProperties;
 
     // API 호출 최대 재시도 횟수
     private static final int MAX_RETRY_COUNT = 3;
@@ -28,19 +26,18 @@ public class ItadClient {
     // ITAD 가격 조회 API는 요청 1회당 게임 ID를 최대 200개까지만 받음 (ITAD API 쪽에서 명시한 제약)
     private static final int PRICE_CHUNK_SIZE = 200;
 
-    public ItadClient(ItadProperties itadProperties) {
-        this.itadProperties = itadProperties;
-        this.restClient = RestClient.create(itadProperties.getBaseUrl());
+    // RestClient(주소, API 키 헤더, 타임아웃 등 설정)는 ItadClientConfig에서 만들어 주입받음
+    public ItadClient(RestClient itadRestClient) {
+        this.restClient = itadRestClient;
     }
 
-    // itadId로 게임 기본 정보(제목, 이미지) 조회 (검색 경로 등록 시 클라이언트 값을 믿지 않고 서버가 직접 확인)
+    // itadId로 게임 기본 정보(제목, 이미지) 조회 (찜하기, 상세조회에서 클라이언트 값을 믿지 않고 서버가 직접 확인)
     // ITAD가 해당 id의 게임을 모르면 404가 오므로, 그 경우 빈 Optional을 반환 (그 외 오류는 그대로 예외)
     public Optional<ItadGameInfoResponse> info(String itadId) {
         try {
             ItadGameInfoResponse body = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .path("/games/info/v2")
-                            .queryParam("key", itadProperties.getKey())
                             .queryParam("id", itadId)
                             .build())
                     .retrieve()
@@ -56,7 +53,6 @@ public class ItadClient {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/games/search/v1")
-                        .queryParam("key", itadProperties.getKey())
                         .queryParam("title", title)
                         .build())
                 .retrieve()
@@ -96,7 +92,6 @@ public class ItadClient {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/games/history/v2")
-                        .queryParam("key", itadProperties.getKey())
                         .queryParam("id", itadId)
                         .queryParam("country", "KR")
                         .queryParam("shops", 61)
@@ -110,7 +105,6 @@ public class ItadClient {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/deals/v2")
-                        .queryParam("key", itadProperties.getKey())
                         .queryParam("country", "KR")
                         .queryParam("offset", offset)
                         .queryParam("limit", limit)
@@ -130,7 +124,6 @@ public class ItadClient {
                 return restClient.post()
                         .uri(uriBuilder -> uriBuilder
                                 .path("/games/prices/v3")
-                                .queryParam("key", itadProperties.getKey())
                                 .queryParam("country", "KR")
                                 .queryParam("shops", 61)
                                 .build())
