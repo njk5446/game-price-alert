@@ -1,11 +1,13 @@
 package com.dymun.pricealert.pricecheck;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 // 가격 확인 배치를 "언제" 실행할지 담당
 // @Component로 빈 등록해야 스프링이 이 클래스의 @Scheduled 메서드를 찾을 수 있음
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PriceCheckScheduler {
@@ -15,7 +17,12 @@ public class PriceCheckScheduler {
 //    @Scheduled(cron = "*/10 * * * * *") // 매 10초마다 테스트용으로
     @Scheduled(cron = "0 0 * * * *") // 매시 정각
     public void runPriceCheck() {
-        System.out.println("가격 체크 배치 실행됨 - " + java.time.LocalDateTime.now());
-        priceCheckService.checkPrices();
+        log.info("가격 체크 배치 시작");
+        try {
+            priceCheckService.checkPrices();
+        } catch (Exception e) {
+            // ITAD 호출 실패, 찜 목록 조회 실패 등 배치 전체가 실패한 경우 - 이번 회차는 건너뛰고 다음 정각에 다시 시도
+            log.error("가격 체크 배치 실패", e);
+        }
     }
 }
