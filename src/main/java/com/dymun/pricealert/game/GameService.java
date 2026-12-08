@@ -6,9 +6,11 @@ import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
+import com.dymun.pricealert.global.config.CacheConfig;
 import com.dymun.pricealert.global.exception.BadRequestException;
 import com.dymun.pricealert.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -74,7 +76,10 @@ public class GameService {
     }
 
     // 게임 목록 조회: type이 game인 것만 걸러서 반환
+    // 결과를 캐시에 저장: 같은 offset, limit 요청은 5분 동안 ITAD를 호출하지 않고 저장된 값을 반환 (예외가 나면 저장되지 않음)
+    @Cacheable(CacheConfig.DEALS_CACHE)
     public GameListResponse getDeals(int offset, int limit) {
+        System.out.println("deals ITAD 호출 offset=" + offset + ", limit=" + limit);
         ItadDealsResponse dealsResponse = itadClient.deals(offset, limit);
 
         List<GameListResponse.GameListItem> games = new ArrayList<>();
