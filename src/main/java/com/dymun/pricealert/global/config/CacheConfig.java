@@ -24,13 +24,13 @@ public class CacheConfig {
 
         // 할인 목록: 키는 offset, limit 조합 (항목 하나 = 조합 하나의 목록 결과)
         cacheManager.registerCustomCache(DEALS_CACHE, Caffeine.newBuilder()
-                .expireAfterWrite(Duration.ofSeconds(10)) // 저장한 지 5분이 지나면 삭제 (그동안은 ITAD를 호출하지 않고 저장된 값을 반환)
+                .expireAfterWrite(Duration.ofMinutes(5)) // 저장한 지 5분이 지나면 삭제 (그동안은 ITAD를 호출하지 않고 저장된 값을 반환)
                 .maximumSize(100)                        // 최대 100개 항목 저장
                 .build());
 
         // 게임 상세: 키는 itadId (게임마다 항목이 하나씩 생기므로 목록보다 크게)
         cacheManager.registerCustomCache(GAME_DETAIL_CACHE, Caffeine.newBuilder()
-                .expireAfterWrite(Duration.ofSeconds(10))
+                .expireAfterWrite(Duration.ofMinutes(5))
                 .maximumSize(1000)
                 .build());
 
