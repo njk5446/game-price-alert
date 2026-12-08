@@ -96,7 +96,10 @@ public class GameService {
 
     // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 응답으로 조립
     // 찜하기 전의 게임도 볼 수 있어야 하므로 itadId로 조회: DB에 있으면 저장된 제목/이미지를 쓰고, 없으면 ITAD에서 가져옴 (저장은 하지 않음)
+    // 결과를 캐시에 저장: 같은 itadId 요청은 5분 동안 ITAD를 호출하지 않고 저장된 값을 반환 (예외가 나면 저장되지 않음)
+    @Cacheable(CacheConfig.GAME_DETAIL_CACHE)
     public GameDetailResponse getGameDetail(String itadIdStr) {
+        System.out.println("상세 ITAD 호출 itadId=" + itadIdStr);
         Game game = prepareGame(itadIdStr);
 
         String itadId = game.getItadId().toString();
