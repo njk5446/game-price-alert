@@ -1,24 +1,50 @@
 package com.dymun.pricealert.notification;
 
 import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.global.exception.NotFoundException;
 import com.dymun.pricealert.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-// 알림 발송 기록을 저장: 배치가 목표가 도달을 확인하고 알림을 보낼 때 기록 남김
+import java.util.List;
+
+// 알림의 기록과 발송 상태 관리를 담당 (메일 발송 자체는 NotificationSender가 함)
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
 
+    // 메일 발송에 이 횟수만큼 실패하면 더 이상 재시도하지 않음
+    private static final int MAX_ATTEMPTS = 5;
+
     private final NotificationRepository notificationRepository;
-    private final Notifier notifier; // 어떤 채널로 보내는지는 구현체(EmailNotifier 등)가 결정
 
-    public void saveNotification(User user, Game game, Integer priceAtNotification) {
-        Notification notification = new Notification(user, game, priceAtNotification);
-        notificationRepository.save(notification);
+    // 보낼 알림을 PENDING 상태로 기록 (여기서는 메일을 보내지 않음)
+    // 가격 확인 배치의 트랜잭션에 참여해서, 찜의 isBelowTarget 변경과 함께 한 번에 확정됨
+    public void createPending(User user, Game game, Integer priceAtNotification) {
+        notificationRepository.save(new Notification(user, game, priceAtNotification));
+    }
 
-        String subject = "[가격 알림] " + game.getTitle() + " 목표가 도달";
-        String text = game.getTitle() + "이(가) " + priceAtNotification + "원으로 떨어졌어요. 지금 확인해보세요!";
-        notifier.send(user.getEmail(), subject, text);
+    // 아직 보내지 못한 알림 목록
+    @Transactional(readOnly = true)
+    public List<Notification> findPending() {
+        return notificationRepository.findByStatusWithUserAndGame(NotificationStatus.PENDING);
+    }
+
+    // 메일 발송 성공을 기록
+    @Transactional
+    public void markSent(Long notificationId) {
+        findById(notificationId).markSent();
+    }
+
+    // 메일 발송 실패를 기록 (최대 시도 횟수를 넘으면 FAILED)
+    @Transactional
+    public void recordFailure(Long notificationId, String errorMessage) {
+        findById(notificationId).recordFailure(MAX_ATTEMPTS, errorMessage);
+    }
+
+    private Notification findById(Long notificationId) {
+        return notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new NotFoundException("알림을 찾을 수 없습니다."));
     }
 }

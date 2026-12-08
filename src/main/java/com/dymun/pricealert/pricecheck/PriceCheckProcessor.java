@@ -16,8 +16,9 @@ public class PriceCheckProcessor {
     private final WatchlistRepository watchlistRepository;
     private final NotificationService notificationService;
 
-    // 목표가와 현재가를 비교해서, 알림 발송 여부와 상태(isBelowTarget)를 결정
-    // 알림 저장/발송이 실패하면 이 한 건의 변경만 롤백되고, 다음 배치 때 다시 시도됨
+    // 목표가와 현재가를 비교해서, 알림 기록 여부와 상태(isBelowTarget)를 결정
+    // 이 트랜잭션 안에서는 메일을 보내지 않음: 메일은 되돌릴 수 없으므로, DB 변경이 확정된 뒤에 보내야 같은 메일이 중복 발송되지 않음
+    // 기록이 실패하면 이 한 건의 변경만 롤백되고, 다음 배치 때 다시 시도됨
     @Transactional
     public void process(Long watchlistId, Integer currentPrice) {
         // 배치가 도는 사이 사용자가 찜을 취소했거나 목표가를 바꿨을 수 있으므로, 최신 상태를 다시 조회
@@ -32,10 +33,10 @@ public class PriceCheckProcessor {
         boolean isNowBelowTarget = currentPrice <= watchlist.getTargetPrice();
 
         if (isNowBelowTarget && !watchlist.getIsBelowTarget()) {
-            // 방금 목표가 이하로 떨어짐 -> 알림 발송
+            // 방금 목표가 이하로 떨어짐 -> 보낼 알림으로 기록 (메일은 여기서 보내지 않고, 이 트랜잭션이 커밋된 뒤 NotificationSender가 보냄)
             // isNowBelowTarget = true (현재 가격이 목표가보다 싸다)
             // isBelowTarget = false (이전엔 목표가 이하가 아니었음)
-            notificationService.saveNotification(watchlist.getUser(), watchlist.getGame(), currentPrice);
+            notificationService.createPending(watchlist.getUser(), watchlist.getGame(), currentPrice);
             watchlist.markBelowTarget();
         } else if (!isNowBelowTarget && watchlist.getIsBelowTarget()) {
             // 다시 목표가 위로 올라감 -> 상태만 초기화 (알림은 안 보냄)

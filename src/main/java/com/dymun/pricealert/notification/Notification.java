@@ -30,13 +30,56 @@ public class Notification {
     @Column(nullable = false)
     private Integer priceAtNotification;
 
+    // 발송 상태: 알림은 먼저 PENDING으로 기록하고, 메일 발송에 성공하면 SENT로 바꿈
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private NotificationStatus status;
+
+    // 메일 발송에 실패한 횟수
     @Column(nullable = false)
+    private Integer attemptCount;
+
+    // 알림이 기록된 시각 (목표가에 도달한 것을 확인한 시점)
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+
+    // 메일이 실제로 발송된 시각 (아직 발송 전이면 null)
     private LocalDateTime sentAt;
 
-    public Notification (User user, Game game, Integer priceAtNotification) {
+    // 가장 최근 발송 실패의 오류 메시지 (실패할 때마다 덮어쓰고, 발송에 성공하면 비움)
+    @Column(length = 500)
+    private String errorMessage;
+
+    public Notification(User user, Game game, Integer priceAtNotification) {
         this.user = user;
         this.game = game;
         this.priceAtNotification = priceAtNotification;
+        this.status = NotificationStatus.PENDING;
+        this.attemptCount = 0;
+        this.createdAt = LocalDateTime.now();
+    }
+
+    // 메일 발송에 성공했을 때
+    public void markSent() {
+        this.status = NotificationStatus.SENT;
         this.sentAt = LocalDateTime.now();
+        this.errorMessage = null; // 성공했으니 이전 실패 메시지를 지움
+    }
+
+    // 메일 발송에 실패했을 때: 횟수를 올리고 오류를 기록, 최대 시도 횟수에 도달하면 더 이상 재시도하지 않도록 FAILED로 표시
+    public void recordFailure(int maxAttempts, String errorMessage) {
+        this.attemptCount++;
+        this.errorMessage = truncate(errorMessage, 500);
+        if (this.attemptCount >= maxAttempts) {
+            this.status = NotificationStatus.FAILED;
+        }
+    }
+
+    // 컬럼 길이(500)를 넘으면 DB 오류가 나서 실패 기록 자체가 실패하므로 잘라서 저장
+    private String truncate(String text, int maxLength) {
+        if (text == null) {
+            return null;
+        }
+        return text.length() <= maxLength ? text : text.substring(0, maxLength);
     }
 }
