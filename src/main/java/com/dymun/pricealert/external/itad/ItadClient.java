@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 // ITAD API 호출하는 클라이언트
@@ -109,7 +110,8 @@ public class ItadClient {
                         .queryParam("offset", offset)
                         .queryParam("limit", limit)
                         .queryParam("shops", 61)
-                        .build())
+                        .queryParam("filter", "{filter}")
+                        .build(Map.of("filter", "{\"type\":[1]}")))
                 .retrieve()
                 .body(ItadDealsResponse.class);
     }
