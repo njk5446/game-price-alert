@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -40,6 +41,10 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint) // 로그인 필요 -> 401 + JSON
                         .accessDeniedHandler(accessDeniedHandler)) // 권한 없음 -> 403 + JSON
+                .logout(logout -> logout
+                        .logoutUrl("/api/auth/logout") // 이 주소로 POST하면 로그아웃 (세션 무효화와 인증 정보 삭제는 Security가 처리)
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()) // 성공하면 리다이렉트 없이 200만 응답
+                        .deleteCookies("JSESSIONID")) // 세션 쿠키 삭제
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll() // 게임 조회(검색, 상세, 할인 목록)만 로그인 없이 허용
                         .requestMatchers(

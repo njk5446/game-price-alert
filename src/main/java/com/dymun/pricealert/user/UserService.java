@@ -1,6 +1,7 @@
 package com.dymun.pricealert.user;
 
 import com.dymun.pricealert.global.exception.ConflictException;
+import com.dymun.pricealert.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -8,6 +9,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
@@ -45,6 +47,14 @@ public class UserService {
         return authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizeEmail(rawEmail), rawPassword)
         );
+    }
+
+    // 내 정보 조회 (읽기 전용)
+    @Transactional(readOnly = true)
+    public MeResponse getMe(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다."));
+        return MeResponse.from(user);
     }
 
     // 이메일은 앞뒤 공백을 지우고 소문자로 통일해서 저장/조회: A@x.com과 a@x.com이 다른 계정으로 가입되는 것을 막음
