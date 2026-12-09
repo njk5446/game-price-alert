@@ -22,8 +22,9 @@ public class AddWatchProcessor {
     private final UserRepository userRepository;
 
     // game: GameService.prepareGame이 준비한 게임. id가 null이면 아직 저장되지 않은 새 게임이므로 여기서 저장
+    // currentPrice: 찜할 때 조회한 스팀 현재가 (조회에 실패했거나 스팀 가격이 없으면 null, 이때는 가격 확인 배치가 나중에 채움)
     @Transactional
-    public WatchlistResponse process(Long userId, Game game, Integer targetPrice) {
+    public WatchlistResponse process(Long userId, Game game, Integer targetPrice, Integer currentPrice) {
         Game savedGame = (game.getId() == null) ? gameRepository.save(game) : game;
 
         if (watchlistRepository.findByUserIdAndGameId(userId, savedGame.getId()).isPresent()) {
@@ -33,7 +34,12 @@ public class AddWatchProcessor {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다"));
 
-        Watchlist saved = watchlistRepository.save(new Watchlist(user, savedGame, targetPrice));
+        Watchlist watchlist = new Watchlist(user, savedGame, targetPrice);
+        if (currentPrice != null) {
+            watchlist.updateCurrentPrice(currentPrice); // 현재가와 확인 시각 기록 (알림 판단은 하지 않음, 배치가 함)
+        }
+
+        Watchlist saved = watchlistRepository.save(watchlist);
         return WatchlistResponse.from(saved);
     }
 }

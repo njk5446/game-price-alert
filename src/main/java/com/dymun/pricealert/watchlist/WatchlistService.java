@@ -23,23 +23,25 @@ public class WatchlistService {
     private final AddWatchProcessor addWatchProcessor;
 
     // 찜하기: 목표가와 함께 새로 찜, 이미 찜한 게임이면 409
-    // 이 메서드는 트랜잭션 없이 순서만 조율한다: ① 게임 준비(필요하면 ITAD 호출) → ② 저장(AddWatchProcessor, 트랜잭션)
+    // 이 메서드는 트랜잭션 없이 순서만 조율한다: ① 게임 준비(필요하면 ITAD 호출) → ② 현재가 조회(ITAD 호출) → ③ 저장(AddWatchProcessor, 트랜잭션)
     // 외부 API 호출을 트랜잭션 밖에 두면서, 새 게임 저장과 찜 저장은 하나로 묶기 위한 구조
+    // 현재가를 찜과 함께 저장해서, 찜 목록에 다음 가격 확인 배치를 기다리지 않고 바로 가격이 보이게 함
     public WatchlistResponse addWatch(Long userId, String itadId, Integer targetPrice) {
         Game game = gameService.prepareGame(itadId);
+        Integer currentPrice = gameService.findCurrentPrice(game.getItadId().toString());
 
         try {
-            return addWatchProcessor.process(userId, game, targetPrice);
+            return addWatchProcessor.process(userId, game, targetPrice, currentPrice);
         } catch (DataIntegrityViolationException e) {
             // 동시 요청이 먼저 게임이나 찜을 저장해서 유니크 제약에 걸림 (트랜잭션 안에서는 복구할 수 없으므로 바깥에서 한 번 더 시도)
-            // 두 번째 시도에서는 게임이 이미 저장돼 있어서, 찜이 중복이면 409, 아니면 정상 저장됨
-            return retryAddWatch(userId, itadId, targetPrice);
+            // 두 번째 시도에서는 게임이 이미 저장돼 있어서, 찜이 중복이면 409, 아니면 정상 저장됨 (조회해 둔 현재가를 그대로 사용)
+            return retryAddWatch(userId, itadId, targetPrice, currentPrice);
         }
     }
 
-    private WatchlistResponse retryAddWatch(Long userId, String itadId, Integer targetPrice) {
+    private WatchlistResponse retryAddWatch(Long userId, String itadId, Integer targetPrice, Integer currentPrice) {
         try {
-            return addWatchProcessor.process(userId, gameService.prepareGame(itadId), targetPrice);
+            return addWatchProcessor.process(userId, gameService.prepareGame(itadId), targetPrice, currentPrice);
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("동시에 처리된 요청입니다. 잠시 후 다시 시도해 주세요.");
         }

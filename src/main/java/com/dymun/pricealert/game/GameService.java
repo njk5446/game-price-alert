@@ -8,16 +8,20 @@ import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import com.dymun.pricealert.global.config.CacheConfig;
 import com.dymun.pricealert.global.exception.BadRequestException;
+import com.dymun.pricealert.global.exception.ExternalApiException;
 import com.dymun.pricealert.global.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 // 게임(Game) 조회를 담당: 자동완성 검색, 상세조회, 할인 목록, 찜하기에 쓸 게임 준비 (게임 저장은 찜할 때 AddWatchProcessor가 함)
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GameService {
@@ -79,7 +83,6 @@ public class GameService {
     // 결과를 캐시에 저장: 같은 offset, limit 요청은 5분 동안 ITAD를 호출하지 않고 저장된 값을 반환 (예외가 나면 저장되지 않음)
     @Cacheable(CacheConfig.DEALS_CACHE)
     public GameListResponse getDeals(int offset, int limit) {
-        System.out.println("deals ITAD 호출 offset=" + offset + ", limit=" + limit);
         ItadDealsResponse dealsResponse = itadClient.deals(offset, limit);
 
         List<GameListResponse.GameListItem> games = new ArrayList<>();
@@ -94,12 +97,28 @@ public class GameService {
 
 
 
+    // 스팀 현재가 조회: 스팀에서 팔지 않거나 가격이 없으면 null
+    // 찜 목록에 가격을 바로 보여주려는 부가 정보라서, ITAD 호출이 실패해도 예외를 던지지 않고 null을 반환 (가격 확인 배치가 나중에 채움)
+    // 외부 호출이므로 트랜잭션 밖에서 불러야 함
+    public Integer findCurrentPrice(String itadId) {
+        try {
+            List<ItadPriceResponse> results = itadClient.prices(List.of(itadId));
+            if (results.isEmpty()) {
+                return null;
+            }
+            ItadPriceResponse.Deal steamDeal = results.get(0).getSteamDeal();
+            return steamDeal != null ? steamDeal.getPrice().getAmountInt() : null;
+        } catch (ExternalApiException | RestClientException e) {
+            log.warn("현재가 조회 실패 - itadId={}", itadId, e);
+            return null;
+        }
+    }
+
     // 게임 상세조회: 현재가 + 역대 최저가 + 가격 추이를 ITAD에서 가져와서 응답으로 조립
     // 찜하기 전의 게임도 볼 수 있어야 하므로 itadId로 조회: DB에 있으면 저장된 제목/이미지를 쓰고, 없으면 ITAD에서 가져옴 (저장은 하지 않음)
     // 결과를 캐시에 저장: 같은 itadId 요청은 5분 동안 ITAD를 호출하지 않고 저장된 값을 반환 (예외가 나면 저장되지 않음)
     @Cacheable(CacheConfig.GAME_DETAIL_CACHE)
     public GameDetailResponse getGameDetail(String itadIdStr) {
-        System.out.println("상세 ITAD 호출 itadId=" + itadIdStr);
         Game game = prepareGame(itadIdStr);
 
         String itadId = game.getItadId().toString();
