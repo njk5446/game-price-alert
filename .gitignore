@@ -38,3 +38,5 @@ out/
 
 ### Local config (secrets) ###
 backend/config/
+
+.env

@@ -32,6 +32,7 @@
 | 구분 | 사용 기술 |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1.2, Spring Data JPA, Spring Security, JWT(jjwt), Bean Validation |
+| Frontend | React 19, TypeScript, Vite, React Router, axios, Chart.js |
 | DB | PostgreSQL (Docker) |
 | 캐시 | Spring Cache, Caffeine |
 | 외부 연동 | IsThereAnyDeal(ITAD) API, 네이버 SMTP |
@@ -41,16 +42,26 @@
 
 ## 시작하기
 
+### 저장소 구조
+
+```
+price-alert/
+├─ backend/     Spring Boot API 서버 (Gradle)
+├─ frontend/    React + TypeScript 웹 화면 (Vite)
+└─ docs/        ERD 등 문서
+```
+
 ### 사전 준비
 
 - JDK 21
+- Node.js (프론트엔드 실행용)
 - Docker (PostgreSQL 실행용)
 - [ITAD API 키](https://docs.isthereanydeal.com/)
 - 메일 발송에 쓸 SMTP 계정
 
 ### 설정
 
-`src/main/resources/application.properties`에 아래 항목을 설정함.
+`backend/src/main/resources/application.properties`에 아래 항목을 설정함.
 
 | 키 | 설명 |
 |---|---|
@@ -68,13 +79,22 @@
 # PostgreSQL 실행 (Docker)
 docker start pricealert-db
 
-# 애플리케이션 실행
+# 백엔드 실행 (http://localhost:8080)
+cd backend
 ./gradlew bootRun
+
+# 프론트엔드 실행 (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
 ```
+
+개발 중에는 Vite 개발 서버가 `/api` 요청을 백엔드(`localhost:8080`)로 넘겨줌.
 
 ### 테스트
 
 ```bash
+cd backend
 ./gradlew test
 ```
 
@@ -116,7 +136,7 @@ http://localhost:8080/swagger-ui.html
 
 ### 패키지 구조
 
-기능별로 패키지를 나누고, 한 기능의 Controller, Service, Entity, Repository, 요청/응답 DTO를 같은 패키지에 둠.
+백엔드(`backend/src/main/java`)는 기능별로 패키지를 나누고, 한 기능의 Controller, Service, Entity, Repository, 요청/응답 DTO를 같은 패키지에 둠.
 
 ```
 com.dymun.pricealert
