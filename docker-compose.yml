@@ -5,9 +5,6 @@ services:
       POSTGRES_DB: pricealert
       POSTGRES_USER: pricealert
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
-      SPRINGDOC_API_DOCS_ENABLED: "false"
-      SPRING_JPA_SHOW_SQL: "false"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -29,6 +26,9 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRING_JPA_SHOW_SQL: "false"
 
   frontend:
     build: ./frontend
