@@ -15,7 +15,8 @@ public class NotificationScheduler {
     private final NotificationSender notificationSender;
 
 //    @Scheduled(cron = "*/10 * * * * *") // 매 10초마다 테스트용으로
-    @Scheduled(cron = "0 */5 * * * *") // 5분마다
+//    @Scheduled(cron = "0 */5 * * * *")  // 5분마다
+    @Scheduled(cron = "${notification.cron}") // 5분마다
     public void sendPending() {
         try {
             notificationSender.sendPending();

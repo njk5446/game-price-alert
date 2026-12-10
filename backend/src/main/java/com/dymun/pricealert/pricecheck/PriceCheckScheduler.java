@@ -14,14 +14,15 @@ public class PriceCheckScheduler {
 
     private final PriceCheckService priceCheckService;
 
-//    @Scheduled(cron = "*/10 * * * * *") // 매 10초마다 테스트용으로
-    @Scheduled(cron = "0 0 * * * *") // 매시 정각
+    // 실행 주기는 application.properties의 pricecheck.cron으로 정함 (환경마다 다르게 바꿀 수 있도록)
+    @Scheduled(cron = "${pricecheck.cron}")
+//    @Scheduled(cron = "*/30 * * * * *") // 매 10초마다 테스트용으로
     public void runPriceCheck() {
         log.info("가격 체크 배치 시작");
         try {
             priceCheckService.checkPrices();
         } catch (Exception e) {
-            // ITAD 호출 실패, 찜 목록 조회 실패 등 배치 전체가 실패한 경우 - 이번 회차는 건너뛰고 다음 정각에 다시 시도
+            // ITAD 호출 실패, 찜 목록 조회 실패 등 배치 전체가 실패한 경우 - 이번 회차는 건너뛰고 다음 주기에 다시 시도
             log.error("가격 체크 배치 실패", e);
         }
     }

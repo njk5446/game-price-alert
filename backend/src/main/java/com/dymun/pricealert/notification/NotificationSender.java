@@ -26,7 +26,14 @@ public class NotificationSender {
 
         int successCount = 0;
         int failCount = 0;
+        int skipCount = 0;
         for (Notification notification : pendingList) {
+            // 목록을 읽은 뒤 취소됐을 수 있으므로 발송 직전에 최신 상태를 다시 확인 (PENDING이 아니면 건너뜀)
+            if (!notificationService.isPending(notification.getId())) {
+                skipCount++;
+                continue;
+            }
+
             Game game = notification.getGame();
             String subject = "[가격 알림] " + game.getTitle() + " 목표가 도달";
             String text = game.getTitle() + "이(가) " + notification.getPriceAtNotification() + "원으로 떨어졌어요. 지금 확인해보세요!";
@@ -45,7 +52,7 @@ public class NotificationSender {
             markSent(notification.getId());
         }
 
-        log.info("알림 발송 완료 - 대상 {}건, 성공 {}건, 실패 {}건", pendingList.size(), successCount, failCount);
+        log.info("알림 발송 완료 - 대상 {}건, 성공 {}건, 실패 {}건, 취소로 건너뜀 {}건", pendingList.size(), successCount, failCount, skipCount);
     }
 
     // 발송 성공 기록. 메일은 이미 나갔으므로 기록이 실패해도 실패로 취급하지 않고 로그만 남긴다

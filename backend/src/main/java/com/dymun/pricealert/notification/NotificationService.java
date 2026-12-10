@@ -31,6 +31,12 @@ public class NotificationService {
         return notificationRepository.findByStatusWithUserAndGame(NotificationStatus.PENDING);
     }
 
+    // 발송 직전 재확인: 이 알림이 지금도 PENDING인지 (찜 삭제 등으로 취소됐으면 false)
+    @Transactional(readOnly = true)
+    public boolean isPending(Long notificationId) {
+        return findById(notificationId).getStatus() == NotificationStatus.PENDING;
+    }
+
     // 메일 발송 성공을 기록
     @Transactional
     public void markSent(Long notificationId) {
@@ -43,21 +49,11 @@ public class NotificationService {
         findById(notificationId).recordFailure(MAX_ATTEMPTS, errorMessage);
     }
 
-    // 찜 삭제 시: 이 사용자의 이 게임 PENDING 알림을 모두 취소
+    // 찜 삭제, 목표가 변경 시: 이 사용자의 이 게임 PENDING 알림을 모두 취소
     @Transactional
     public void cancelPending(Long userId, Long gameId) {
         List<Notification> pendingList = notificationRepository
                 .findByUserIdAndGameIdAndStatus(userId, gameId, NotificationStatus.PENDING);
-        for (Notification notification : pendingList) {
-            notification.cancel();
-        }
-    }
-
-    // 목표가 변경 시: 새 목표가보다 비싼 PENDING 알림만 취소 (예: 새 목표가 15000 → 18000원 알림 취소)
-    @Transactional
-    public void cancelPendingAbove(Long userId, Long gameId, Integer newTargetPrice) {
-        List<Notification> pendingList = notificationRepository
-                .findByUserAndGameAndStatusPriceGreaterThan(userId, gameId, NotificationStatus.PENDING, newTargetPrice);
         for (Notification notification : pendingList) {
             notification.cancel();
         }

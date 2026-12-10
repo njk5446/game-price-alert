@@ -12,13 +12,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("SELECT n FROM Notification n JOIN FETCH n.user JOIN FETCH n.game WHERE n.status = :status ORDER BY n.id")
     List<Notification> findByStatusWithUserAndGame(@Param("status") NotificationStatus status);
 
-    // 찜 삭제 시: 이 사용자의 이 게임 알림 중 해당 상태인 것 조회
+    // 찜 삭제, 목표가 변경 시: 이 사용자의 이 게임 알림 중 해당 상태인 것 조회
     List<Notification> findByUserIdAndGameIdAndStatus(Long userId, Long gameId, NotificationStatus status);
-
-    // 목표가 변경 시: 알림 가격이 새 목표가(price)보다 비싼 알림 조회 (예: 새 목표가 15000 → 18000원 알림만 나옴)
-    @Query("SELECT n FROM Notification n WHERE n.user.id = :userId AND n.game.id = :gameId AND n.status = :status AND n.priceAtNotification > :price")
-    List<Notification> findByUserAndGameAndStatusPriceGreaterThan(@Param("userId") Long userId,
-                                                                  @Param("gameId") Long gameId,
-                                                                  @Param("status") NotificationStatus status,
-                                                                  @Param("price") Integer price);
 }

@@ -69,12 +69,17 @@ public class WatchlistService {
     }
 
 
-    // 목표가 수정 (게임 상세화면): 본인의 찜만 수정 가능, 새 목표가보다 비싼 PENDING 알림은 취소
+    // 목표가 수정 (게임 상세화면): 본인의 찜만 수정 가능
+    // 마지막으로 수정한 목표가 기준으로만 알림을 받도록, 보내지 않은 이전 알림(PENDING)은 취소하고 다음 가격 확인 때 새로 판단
+    // 값이 그대로면 아무것도 하지 않음: 같은 값으로 저장했는데 정상 알림이 취소되거나 중복 발송되는 것을 막기 위해
     @Transactional
     public void updateTargetPrice(Long userId, Long watchlistId, Integer newTargetPrice) {
         Watchlist watchlist = findOwnedWatchlist(userId, watchlistId);
+        if (watchlist.getTargetPrice().equals(newTargetPrice)) {
+            return;
+        }
         watchlist.changeTargetPrice(newTargetPrice);
-        notificationService.cancelPendingAbove(userId, watchlist.getGame().getId(), newTargetPrice);
+        notificationService.cancelPending(userId, watchlist.getGame().getId());
     }
 
     // 찜 한 건 조회 + 본인 것인지 확인 (없으면 404, 남의 것이면 403)

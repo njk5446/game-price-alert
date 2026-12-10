@@ -47,6 +47,7 @@ class NotificationSenderTest {
     @Test
     void 발송에_성공하면_SENT로_기록한다() {
         when(notificationService.findPending()).thenReturn(List.of(notification(1L, "a@example.com")));
+        when(notificationService.isPending(1L)).thenReturn(true);
 
         sender.sendPending();
 
@@ -56,10 +57,29 @@ class NotificationSenderTest {
     }
 
     @Test
+    void 발송_직전에_취소된_알림은_보내지_않고_건너뛴다() {
+        when(notificationService.findPending()).thenReturn(List.of(
+                notification(1L, "a@example.com"),
+                notification(2L, "b@example.com")));
+        when(notificationService.isPending(1L)).thenReturn(false); // 목록을 읽은 뒤 취소됨
+        when(notificationService.isPending(2L)).thenReturn(true);
+
+        sender.sendPending();
+
+        verify(notifier, never()).send(eq("a@example.com"), anyString(), anyString());
+        verify(notificationService, never()).markSent(1L);
+        verify(notificationService, never()).recordFailure(eq(1L), any());
+        verify(notifier).send(eq("b@example.com"), anyString(), anyString()); // 나머지는 계속 처리
+        verify(notificationService).markSent(2L);
+    }
+
+    @Test
     void 한_건이_실패해도_실패를_기록하고_다음_알림은_계속_보낸다() {
         when(notificationService.findPending()).thenReturn(List.of(
                 notification(1L, "a@example.com"),
                 notification(2L, "b@example.com")));
+        when(notificationService.isPending(1L)).thenReturn(true);
+        when(notificationService.isPending(2L)).thenReturn(true);
         doThrow(new RuntimeException("SMTP 오류")).when(notifier).send(eq("a@example.com"), anyString(), anyString());
 
         sender.sendPending();
@@ -73,6 +93,7 @@ class NotificationSenderTest {
     @Test
     void 메일은_나갔는데_성공_기록이_실패해도_실패로_취급하지_않는다() {
         when(notificationService.findPending()).thenReturn(List.of(notification(1L, "a@example.com")));
+        when(notificationService.isPending(1L)).thenReturn(true);
         doThrow(new RuntimeException("DB 오류")).when(notificationService).markSent(1L);
 
         assertThatCode(() -> sender.sendPending()).doesNotThrowAnyException();

@@ -62,19 +62,25 @@ public class Notification {
     // 배치 발송 처리 전에 더 이상 보낼 필요가 없어졌을 때 (찜 삭제, 목표가 변경): 아직 PENDING인 알림만 취소
     public void cancel() {
         if (this.status == NotificationStatus.PENDING) {
-            this.status = NotificationStatus.CANCEL;
+            this.status = NotificationStatus.CANCELED;
         }
     }
 
-    // 메일 발송에 성공했을 때
+    // 메일 발송에 성공했을 때 (이미 취소된 알림이면 상태를 바꾸지 않음)
     public void markSent() {
+        if (this.status != NotificationStatus.PENDING) {
+            return;
+        }
         this.status = NotificationStatus.SENT;
         this.sentAt = LocalDateTime.now();
         this.errorMessage = null; // 성공했으니 이전 실패 메시지를 지움
     }
 
-    // 메일 발송에 실패했을 때: 횟수를 올리고 오류를 기록, 최대 시도 횟수에 도달하면 더 이상 재시도하지 않도록 FAILED로 표시
+    // 메일 발송에 실패했을 때: 횟수를 올리고 오류를 기록, 최대 시도 횟수에 도달하면 더 이상 재시도하지 않도록 FAILED로 표시 (이미 취소된 알림이면 바꾸지 않음)
     public void recordFailure(int maxAttempts, String errorMessage) {
+        if (this.status != NotificationStatus.PENDING) {
+            return;
+        }
         this.attemptCount++;
         this.errorMessage = truncate(errorMessage, 500);
         if (this.attemptCount >= maxAttempts) {

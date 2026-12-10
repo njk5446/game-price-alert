@@ -53,9 +53,10 @@ public class Watchlist {
         this.createdAt = LocalDateTime.now();
     }
 
-    // 목표가 변경 (게임 상세 화면에서 수정)
+    // 목표가 변경 (게임 상세 화면에서 수정): 새 목표가는 새 알림 조건이므로 isBelowTarget을 초기화해서, 다음 가격 확인 때 처음부터 다시 판단
     public void changeTargetPrice(Integer newTargetPrice) {
         this.targetPrice = newTargetPrice;
+        this.isBelowTarget = false;
     }
 
     // 배치가 가격을 확인할 때마다 저장해 두는 메서드 (찜 목록 화면은 ITAD 대신 이 저장된 값을 보여줌)
