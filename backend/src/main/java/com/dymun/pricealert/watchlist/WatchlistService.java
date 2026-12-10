@@ -5,6 +5,7 @@ import com.dymun.pricealert.game.GameService;
 import com.dymun.pricealert.global.exception.ConflictException;
 import com.dymun.pricealert.global.exception.ForbiddenException;
 import com.dymun.pricealert.global.exception.NotFoundException;
+import com.dymun.pricealert.notification.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ public class WatchlistService {
     private final WatchlistRepository watchlistRepository;
     private final GameService gameService;
     private final AddWatchProcessor addWatchProcessor;
+    private final NotificationService notificationService;
 
     // 찜하기: 목표가와 함께 새로 찜, 이미 찜한 게임이면 409
     // 이 메서드는 트랜잭션 없이 순서만 조율한다: ① 게임 준비(필요하면 ITAD 호출) → ② 현재가 조회(ITAD 호출) → ③ 저장(AddWatchProcessor, 트랜잭션)
@@ -47,11 +49,13 @@ public class WatchlistService {
         }
     }
 
-    // 찜 삭제: 본인의 찜만 삭제 가능
+    // 찜 삭제: 본인의 찜만 삭제 가능, 이 게임의 보내지 않은 알림(PENDING)도 함께 취소
     @Transactional
     public void removeWatch(Long userId, Long watchlistId) {
         Watchlist watchlist = findOwnedWatchlist(userId, watchlistId);
+        Long gameId = watchlist.getGame().getId();
         watchlistRepository.delete(watchlist);
+        notificationService.cancelPending(userId, gameId);
     }
 
     // 내 찜 목록 조회 (읽기 전용)
@@ -65,11 +69,12 @@ public class WatchlistService {
     }
 
 
-    // 목표가 수정 (게임 상세화면): 본인의 찜만 수정 가능
+    // 목표가 수정 (게임 상세화면): 본인의 찜만 수정 가능, 새 목표가보다 비싼 PENDING 알림은 취소
     @Transactional
     public void updateTargetPrice(Long userId, Long watchlistId, Integer newTargetPrice) {
         Watchlist watchlist = findOwnedWatchlist(userId, watchlistId);
         watchlist.changeTargetPrice(newTargetPrice);
+        notificationService.cancelPendingAbove(userId, watchlist.getGame().getId(), newTargetPrice);
     }
 
     // 찜 한 건 조회 + 본인 것인지 확인 (없으면 404, 남의 것이면 403)

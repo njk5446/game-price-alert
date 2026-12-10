@@ -59,6 +59,13 @@ public class Notification {
         this.createdAt = LocalDateTime.now();
     }
 
+    // 배치 발송 처리 전에 더 이상 보낼 필요가 없어졌을 때 (찜 삭제, 목표가 변경): 아직 PENDING인 알림만 취소
+    public void cancel() {
+        if (this.status == NotificationStatus.PENDING) {
+            this.status = NotificationStatus.CANCEL;
+        }
+    }
+
     // 메일 발송에 성공했을 때
     public void markSent() {
         this.status = NotificationStatus.SENT;
