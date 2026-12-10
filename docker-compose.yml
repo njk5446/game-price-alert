@@ -26,8 +26,13 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
     ports:
-      - "8080:8080"
+      - "3000:80"
 
 volumes:
   pgdata:
