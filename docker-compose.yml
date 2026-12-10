@@ -5,6 +5,9 @@ services:
       POSTGRES_DB: pricealert
       POSTGRES_USER: pricealert
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRING_JPA_SHOW_SQL: "false"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
