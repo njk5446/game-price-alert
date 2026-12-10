@@ -2,6 +2,7 @@ package com.dymun.pricealert.user;
 
 import com.dymun.pricealert.global.exception.ConflictException;
 import com.dymun.pricealert.global.exception.NotFoundException;
+import com.dymun.pricealert.global.security.JwtProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -20,6 +21,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final JwtProvider jwtProvider;
 
     // 회원가입: 이메일 중복 체크 후 비밀번호 암호화해서 저장
     public void signUp(String rawEmail, String rawPassword) {
@@ -42,11 +44,13 @@ public class UserService {
         }
     }
 
-    // 로그인 인증 처리
-    public Authentication login(String rawEmail, String rawPassword) {
-        return authenticationManager.authenticate(
+    // 로그인: 인증에 성공하면 JWT 발급
+    public String login(String rawEmail, String rawPassword) {
+        Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizeEmail(rawEmail), rawPassword)
         );
+        CustomUserDetails principal = (CustomUserDetails) authentication.getPrincipal();
+        return jwtProvider.createToken(principal.getUserId());
     }
 
     // 내 정보 조회 (읽기 전용)

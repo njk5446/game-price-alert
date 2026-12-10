@@ -1,5 +1,6 @@
 package com.dymun.pricealert.global.config;
 
+import com.dymun.pricealert.global.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -8,11 +9,12 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -33,18 +35,17 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    RestAuthenticationEntryPoint authenticationEntryPoint,
-                                                   RestAccessDeniedHandler accessDeniedHandler) throws Exception {
+                                                   RestAccessDeniedHandler accessDeniedHandler,
+                                                   JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
         http
-                .csrf(csrf -> csrf.disable()) // CSRF(위조요청방지) 보호를 끔. 보통 React처럼 프론트 백엔드가 분리된 구조에서는 끄고 토큰 방식으로 보안을 처리
+                .csrf(csrf -> csrf.disable()) // 쿠키 대신 Authorization 헤더로 인증하므로 CSRF 대상이 아님 (브라우저가 헤더를 자동으로 붙이지 않음)
                 .formLogin(form -> form.disable()) // 기본 로그인 폼 끄기 (React가 화면 담당)
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // 세션을 만들지 않음 (상태는 토큰이 가짐)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint) // 로그인 필요 -> 401 + JSON
                         .accessDeniedHandler(accessDeniedHandler)) // 권한 없음 -> 403 + JSON
-                .logout(logout -> logout
-                        .logoutUrl("/api/auth/logout") // 이 주소로 POST하면 로그아웃 (세션 무효화와 인증 정보 삭제는 Security가 처리)
-                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()) // 성공하면 리다이렉트 없이 200만 응답
-                        .deleteCookies("JSESSIONID")) // 세션 쿠키 삭제
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll() // 게임 조회(검색, 상세, 할인 목록)만 로그인 없이 허용
                         .requestMatchers(
@@ -56,7 +57,8 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll() // 회원가입/로그인은 누구나
                         .anyRequest().authenticated() // 나머지는 로그인 필요
-                );
+                )
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class); // JWT 확인 필터 연결
 
         return http.build();
     }
@@ -67,8 +69,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:5173")); // Vite 기본 포트
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE")); // 해당 메서드 방식 허용
-        config.setAllowedHeaders(List.of("*")); // 요청에 어떤 헤더(Header)를 담아 보내도 괜찮다
-        config.setAllowCredentials(true); // 쿠키(세션 정보)를 포함한 요청/응답을 허용
+        config.setAllowedHeaders(List.of("*")); // 요청에 어떤 헤더(Header)를 담아 보내도 괜찮다 (Authorization 포함)
 
         // 경로별 CORS 규칙을 관리할 창구 생성
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
