@@ -79,7 +79,10 @@ public class ItadClient {
         return allResults;
     }
 
-    // 스팀 가격 이력(최근 3개월) 조회 (게임 상세 화면의 가격 추이 그래프용)
+    private static final String HISTORY_SINCE = "2000-01-01T00:00:00Z"; // 스팀 이전 시점: 사실상 "처음부터 전부"
+
+    // 스팀 가격 이력 조회 (게임 상세 화면의 가격 추이 그래프용)
+    // since를 보내지 않으면 ITAD가 최근 3개월만 주므로, 화면의 "1년"과 "전체" 기간이 실제로 나오도록 아주 오래전부터 요청함
     public List<ItadHistoryResponse> history(String itadId) {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -87,6 +90,7 @@ public class ItadClient {
                         .queryParam("id", itadId)
                         .queryParam("country", "KR")
                         .queryParam("shops", 61)
+                        .queryParam("since", HISTORY_SINCE)
                         .build())
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<ItadHistoryResponse>>() {});

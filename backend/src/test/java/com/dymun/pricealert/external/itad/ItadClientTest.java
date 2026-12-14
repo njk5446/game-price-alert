@@ -85,6 +85,21 @@ class ItadClientTest {
         assertThat(decodedQuery(uri)).doesNotContain("notPreOrder");
     }
 
+    // since가 없으면 ITAD가 최근 3개월만 돌려줘서 상세 화면의 1년, 전체 그래프가 3개월로 보임
+    @Test
+    void 가격_이력은_처음부터_전부_요청한다() {
+        URI[] captured = new URI[1];
+        server.expect(request -> captured[0] = request.getURI())
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        client.history("game-id");
+
+        server.verify();
+        assertThat(captured[0].getPath()).isEqualTo("/games/history/v2");
+        assertThat(decodedQuery(captured[0])).contains("since=2000-01-01T00:00:00Z");
+    }
+
     @Test
     void 정렬을_정하지_않으면_sort를_보내지_않는다() {
         URI uri = captureDealsRequest(null, null, null, false);
