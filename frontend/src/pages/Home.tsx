@@ -261,10 +261,12 @@ export default function Home() {
                 <label className="switch">
                     <input
                         type="checkbox"
+                        role="switch"
                         checked={onSale}
                         onChange={(e) => updateParams({ sale: e.target.checked ? '1' : '0' })}
                     />
-                    <span>할인 중만 보기</span>
+                    <span className="switch-track" aria-hidden="true" />
+                    <span>할인 중인 게임만</span>
                 </label>
             </div>
 
