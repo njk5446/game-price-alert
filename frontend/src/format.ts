@@ -23,3 +23,13 @@ export function discountTier(rate: number): 'low' | 'mid' | 'high' | 'max' {
     if (rate >= 30) return 'mid'
     return 'low'
 }
+
+// 날짜: 2026-12-07T18:23:20Z → 2026.12.07 (보는 사람의 시간대 기준)
+export function formatDate(iso: string | null | undefined): string {
+    if (!iso) return '-'
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return '-'
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const dd = String(d.getDate()).padStart(2, '0')
+    return `${d.getFullYear()}.${mm}.${dd}`
+}

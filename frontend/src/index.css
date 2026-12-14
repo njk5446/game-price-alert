@@ -1510,3 +1510,136 @@ nav button {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- 내 찜 목록 ---- */
+.watch-count {
+  font-size: 14px;
+}
+
+.watch-count em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.watch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watch-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+
+.watch-row:hover {
+  border-color: #3a3f52;
+}
+
+.watch-row.reached {
+  border-color: var(--accent-border);
+  background: linear-gradient(90deg, var(--accent-bg), var(--surface) 55%);
+}
+
+.watch-thumb {
+  flex: 0 0 64px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--code-bg);
+}
+
+.watch-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.watch-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.watch-name {
+  display: block;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-h);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watch-name:hover {
+  color: var(--accent);
+}
+
+.watch-prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.watch-prices strong {
+  color: var(--text-h);
+}
+
+.watch-status {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.watch-row.reached .watch-status {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.watch-checked {
+  font-weight: 400;
+  color: var(--text);
+}
+
+.watch-edit {
+  flex: none;
+  width: auto;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.empty-action {
+  text-align: center;
+}
+
+.empty-link {
+  display: inline-block;
+  width: auto;
+  padding: 11px 22px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 560px) {
+  .watch-row {
+    flex-wrap: wrap;
+  }
+
+  .watch-edit {
+    width: 100%;
+    padding: 10px 0;
+  }
+}
