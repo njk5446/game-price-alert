@@ -1,12 +1,5 @@
 import client from './client'
 
-// 검색 결과 한 건 (백엔드 GameSearchResponse)
-export interface GameSearchResult {
-  itadId: string         // 게임 ID
-  title: string          // 제목
-  boxart: string | null  // 이미지
-}
-
 // 할인 목록 한 건 (백엔드 GameListResponse.GameListItem)
 export interface GameListItem {
   itadId: string               // 게임 ID
@@ -56,11 +49,6 @@ export interface PriceHistoryItem {
 
 export const getGameDetail = async (itadId: string): Promise<GameDetail> => {
   const res = await client.get<GameDetail>(`/games/${itadId}/detail`)
-  return res.data
-}
-
-export const searchGames = async (title: string): Promise<GameSearchResult[]> => {
-  const res = await client.get<GameSearchResult[]>('/games/search', { params: { title } })
   return res.data
 }
 

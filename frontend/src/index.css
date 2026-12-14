@@ -644,6 +644,47 @@ code {
   background: var(--code-bg);
 }
 
+/* 자동완성 한 줄: 왼쪽 이미지와 제목, 오른쪽 끝에 할인율과 가격 */
+.suggestions .sg-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestions .sg-price {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.suggestions .sg-prices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
+.suggestions .sg-prices strong {
+  font-size: 14px;
+}
+
+.suggestions .sg-prices s,
+.suggestions .sg-prices em {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text);
+}
+
+@media (max-width: 480px) {
+  /* 좁은 화면에서는 제목 공간을 위해 할인율 배지를 뺌 */
+  .suggestions .sg-price .badge {
+    display: none;
+  }
+}
+
 .suggestions img,
 .suggestions .thumb-empty {
   width: 32px;

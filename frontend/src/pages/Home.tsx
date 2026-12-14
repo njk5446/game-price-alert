@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getDeals, searchGames } from '../api/games'
-import type { GameListItem, GameSearchResult } from '../api/games'
+import { getDeals } from '../api/games'
+import type { GameListItem } from '../api/games'
 import { getErrorMessage } from '../api/client'
 import { getMyWatchlist } from '../api/watchlist'
 import type { Watchlist } from '../api/watchlist'
@@ -11,6 +11,9 @@ import GameCard from '../components/GameCard'
 import { EmptyState, ErrorState, GameCardSkeletons, Loading } from '../components/Status'
 import WatchModal from '../components/WatchModal'
 import { DEFAULT_SORT, GENRES, SORTS } from '../genres'
+import { discountTier, formatPrice } from '../format'
+
+const AUTOCOMPLETE_COUNT = 8 // 자동완성에 보여 줄 게임 수
 
 // 지금 화면에 쌓아 둔 목록: key가 현재 조건과 다르면 이전 조건의 목록이라 버림
 interface ListState {
@@ -41,7 +44,7 @@ export default function Home() {
 
     const [typed, setTyped] = useState<string | null>(null)         // 사용자가 직접 입력 중인 값 (null이면 주소의 검색어를 보여 줌)
     const inputValue = typed ?? keyword ?? ''
-    const [suggestions, setSuggestions] = useState<GameSearchResult[]>([]) // 자동완성 결과
+    const [suggestions, setSuggestions] = useState<GameListItem[]>([]) // 자동완성 결과 (가격까지 담긴 목록 항목)
     const [suggesting, setSuggesting] = useState(false)           // 자동완성을 불러오는 중
     const [suggestionsOpen, setSuggestionsOpen] = useState(false)   // 자동완성을 펼칠지 (바깥을 누르거나 Esc로 닫음, 검색어는 지우지 않음)
     const [searchError, setSearchError] = useState('')
@@ -125,8 +128,9 @@ export default function Home() {
         const timer = setTimeout(async () => {
             setSuggesting(true)
             try {
-                const result = await searchGames(word)
-                if (!cancelled) setSuggestions(result)
+                // 목록 검색과 같은 API로 가격까지 한 번에 받음 (인기순으로 8개, 할인하지 않는 게임도 포함)
+                const result = await getDeals(0, AUTOCOMPLETE_COUNT, { keyword: word, sort: 'popular', onSale: false })
+                if (!cancelled) setSuggestions(result.games)
             } catch {
                 if (!cancelled) setSuggestions([])
             } finally {
@@ -225,7 +229,16 @@ export default function Home() {
                             <li key={game.itadId}>
                                 <Link to={`/games/${game.itadId}`}>
                                     {game.boxart ? <img src={game.boxart} alt="" /> : <span className="thumb-empty" />}
-                                    <span>{game.title}</span>
+                                    <span className="sg-title">{game.title}</span>
+                                    <span className="sg-price">
+                                        {game.discountRate != null && game.discountRate > 0 && (
+                                            <span className="badge" data-tier={discountTier(game.discountRate)}>-{game.discountRate}%</span>
+                                        )}
+                                        <span className="sg-prices">
+                                            {game.currentPrice != null ? <strong>{formatPrice(game.currentPrice)}</strong> : <em>판매 정보 없음</em>}
+                                            {game.discountRate != null && game.discountRate > 0 && game.regularPrice != null && <s>{formatPrice(game.regularPrice)}</s>}
+                                        </span>
+                                    </span>
                                 </Link>
                             </li>
                         ))}
