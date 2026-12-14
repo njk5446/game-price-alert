@@ -383,6 +383,22 @@ code {
   filter: brightness(1.12);
 }
 
+/* 보조 버튼: 채우지 않고 테두리만 둬서 주 버튼(로그인하기)보다 덜 눈에 띄게 함 */
+.auth-link-secondary {
+  margin-top: 10px;
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-h);
+  background: transparent;
+}
+
+.auth-link-secondary:hover {
+  filter: none;
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
 .modal:focus {
   outline: none;
 }
@@ -394,6 +410,11 @@ code {
 .modal-close:hover {
   background: var(--accent-bg);
   color: var(--text-h);
+}
+
+/* 완료 화면: 위쪽에 붙어 보이지 않게 화면 높이의 일부만큼 내려서 시각적 가운데에 가깝게 둠 */
+.auth-form.auth-complete {
+  padding-top: 12vh;
 }
 
 /* 완료 화면 제목: 기본 제목(56px)은 두 줄로 꺾이면 줄이 겹쳐서 작게 하고 줄 간격을 줌 */
@@ -492,7 +513,19 @@ code {
   color: var(--accent);
 }
 
+.nav-user:focus {
+  outline: none; /* 클릭할 때 생기는 흰 테두리 제거 (키보드 이동 때만 아래 규칙으로 표시) */
+}
+
+.nav-user:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
 .nav-user {
+  color: inherit;
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2108,4 +2141,60 @@ code {
     justify-content: center;
     box-shadow: var(--shadow);
   }
+}
+
+/* 내 계정 화면 */
+.account-page {
+  width: min(560px, 100%); /* 내용이 적은 화면이라 좁은 폭으로 가운데에 둠 */
+}
+
+.account-card {
+  margin: 0 0 16px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.account-card h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.account-card dl {
+  margin: 0; /* dl 기본 여백 때문에 카드 아래가 비어 보이던 것 제거 */
+}
+
+.account-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.account-row dt {
+  color: var(--text);
+}
+
+.account-row dd {
+  margin: 0;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.account-danger {
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.account-danger p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.account-danger .btn-danger-solid {
+  flex: none;
+  padding: 0 18px;
 }

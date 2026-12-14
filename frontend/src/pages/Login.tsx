@@ -21,7 +21,7 @@ export default function Login() {
             const { accessToken } = await login({ email, password })
             saveToken(accessToken) // 토큰 저장
             await refresh() // 로그인 상태 갱신
-            navigate('/watchlist')
+            navigate('/')
         } catch (err) {
             setError(getErrorMessage(err))
         } finally {

@@ -188,9 +188,7 @@ export default function Signup() {
                     로그인하고 가격 알림을 받아 보세요.
                 </p>
                 <Link to="/login" className="auth-submit auth-link-button">로그인하기</Link>
-                <p className="auth-footer">
-                    <Link to="/">홈으로 가기</Link>
-                </p>
+                <Link to="/" className="auth-link-button auth-link-secondary">홈으로 가기</Link>
             </div>
         )
     }

@@ -55,10 +55,15 @@ export default function NavBar() {
             <div className="nav-right">
                 {!loading && (me ? (
                     <>
-                        <span className="nav-user" title={me.email}>
-                            <span className="nav-avatar" aria-hidden="true">{me.email.charAt(0).toUpperCase()}</span>
+                        <Link to="/account" className="nav-user" title="내 계정" aria-label="내 계정">
+                            <span className="nav-avatar" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z" />
+                                </svg>
+                            </span>
                             <span className="nav-email">{me.email}</span>
-                        </span>
+                        </Link>
                         <button type="button" className="nav-logout" onClick={handleLogout}>로그아웃</button>
                     </>
                 ) : (

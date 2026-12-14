@@ -6,6 +6,7 @@ import GameDetail from "./pages/GameDetail.tsx";
 import Signup from "./pages/Signup.tsx";
 import NavBar from "./components/NavBar.tsx";
 import RequireAuth from "./components/RequireAuth.tsx";
+import Account from "./pages/Account.tsx";
 
 export default function App() {
   return (
@@ -18,6 +19,12 @@ export default function App() {
         <Route path="/watchlist" element={
           <RequireAuth>
             <WatchlistPage />
+          </RequireAuth>
+          }
+        />
+        <Route path="/account" element={
+          <RequireAuth>
+            <Account />
           </RequireAuth>
           }
         />
