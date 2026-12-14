@@ -38,7 +38,7 @@ export default function NavBar() {
             </div>
 
             {/* 로고는 가운데에 둠 (양옆을 같은 너비로 잡는 3칸 배치) */}
-            <Link to="/" className="brand" aria-label="GG Alert 홈">
+            <Link to="/" className="brand" aria-label="문동윤 홈">
                 {/* 과녁에 화살: 목표가를 정해 두고, 그 가격에 맞으면 알려 준다는 뜻 */}
                 <svg className="brand-mark" width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                     <circle cx="22" cy="27" r="14" stroke="#2dd4bf" strokeWidth="3.5" />
@@ -47,8 +47,8 @@ export default function NavBar() {
                     <path d="M39 8 L25 24" stroke="#ff4fa8" strokeWidth="3.5" strokeLinecap="round" />
                     <path d="M31 7 H40 V16" stroke="#ff4fa8" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                <span className="brand-gg">GG</span>
-                <span className="brand-deals">Alert</span>
+                <span className="brand-gg">문</span>
+                <span className="brand-deals">동윤</span>
             </Link>
 
             {/* 확인 중에는 우측 메뉴를 숨겨 깜빡임 방지 */}

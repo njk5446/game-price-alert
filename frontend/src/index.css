@@ -426,14 +426,13 @@ code {
   font: inherit;
 }
 
-/* 글자만으로 만든 로고: GG는 청록 그라데이션, Alert는 흰색. 굵고 살짝 기울여 게임 느낌을 냄 */
+/* 글자만으로 만든 로고: 첫 글자 "문"은 청록, 나머지는 흰색. 한글이라 기울이지 않고 가장 굵게 */
 .topnav .brand {
   gap: 4px;
   justify-self: center;
   font-size: 40px;
   font-weight: 900;
-  font-style: italic;
-  letter-spacing: -1px;
+  letter-spacing: -1.5px;
   line-height: 1;
   user-select: none;
 }
@@ -716,7 +715,7 @@ code {
 }
 
 .thumb-empty::after {
-  content: "GG Alert";
+  content: "문동윤";
 }
 
 /* 큰 표지(목록 카드, 상세)에서는 글자도 크게 */
