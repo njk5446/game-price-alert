@@ -77,8 +77,8 @@ public class EmailVerification {
     }
 
     // 인증을 마친 뒤 정해진 시간 안인지 (가입은 인증 직후 일정 시간 안에만 가능)
-    public boolean isVerifiedWithin(LocalDateTime now, Duration window) {
-        return verifiedAt != null && now.isBefore(verifiedAt.plus(window));
+    public boolean isVerifiedWithin(LocalDateTime now, Duration validFor) {
+        return verifiedAt != null && now.isBefore(verifiedAt.plus(validFor));
     }
 
     public String getEmail() {

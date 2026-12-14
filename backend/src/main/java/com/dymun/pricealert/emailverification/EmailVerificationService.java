@@ -1,5 +1,6 @@
 package com.dymun.pricealert.emailverification;
 
+import com.dymun.pricealert.global.exception.BadRequestException;
 import com.dymun.pricealert.global.exception.ConflictException;
 import com.dymun.pricealert.global.exception.TooManyRequestsException;
 import com.dymun.pricealert.notification.Notifier;
@@ -22,6 +23,8 @@ public class EmailVerificationService {
 
     static final Duration CODE_VALID_FOR = Duration.ofMinutes(5); // 번호 유효 시간
     static final Duration RESEND_COOLDOWN = Duration.ofSeconds(30); // 다시 받기 최소 간격
+    static final int MAX_ATTEMPTS = 5; // 번호를 틀릴 수 있는 최대 횟수 (번호가 100만 가지뿐이라 제한이 없으면 대입으로 뚫림)
+    static final Duration VERIFIED_VALID_FOR = Duration.ofMinutes(10); // 인증 후 이 시간 안에 가입해야 함
 
     private final EmailVerificationRepository emailVerificationRepository;
     private final UserRepository userRepository;
@@ -45,6 +48,50 @@ public class EmailVerificationService {
 
         // 3. 저장이 끝난 뒤에 메일 발송 (실패하면 MailException이 올라가고, 사용자는 간격 후 다시 요청)
         notifier.send(email, "[가격 알림] 이메일 인증번호", buildMessage(code));
+    }
+
+    // 번호 확인: 맞으면 인증 완료로 기록. 만료, 틀린 횟수 초과, 번호 불일치는 예외
+    public void verifyCode(String rawEmail, String inputCode) {
+        String email = EmailNormalizer.normalize(rawEmail);
+        LocalDateTime now = LocalDateTime.now();
+
+        EmailVerification verification = emailVerificationRepository.findByEmail(email)
+                .orElseThrow(() -> new BadRequestException("인증번호를 먼저 요청해 주세요."));
+
+        if (verification.isLocked(MAX_ATTEMPTS)) {
+            throw new TooManyRequestsException("인증 시도 횟수를 초과했습니다. 인증번호를 다시 받아 주세요.");
+        }
+        if (verification.isExpired(now)) {
+            throw new BadRequestException("인증번호가 만료되었습니다. 다시 받아 주세요.");
+        }
+        if (!verification.matches(inputCode)) {
+            // 예외를 던지기 전에 먼저 저장: 틀린 횟수가 기록되어야 5번 제한이 동작함
+            // 이 서비스에 @Transactional을 붙이면 예외로 롤백되어 횟수가 늘지 않으므로 붙이지 않는다
+            verification.recordFailedAttempt();
+            emailVerificationRepository.save(verification);
+            throw new BadRequestException("인증번호가 올바르지 않습니다.");
+        }
+
+        verification.markVerified(now);
+        emailVerificationRepository.save(verification);
+    }
+
+    // 가입 전 확인: 이 이메일이 최근에 인증됐는지 (아니면 예외)
+    public void checkVerified(String rawEmail) {
+        String email = EmailNormalizer.normalize(rawEmail);
+
+        boolean verified = emailVerificationRepository.findByEmail(email)
+                .map(v -> v.isVerifiedWithin(LocalDateTime.now(), VERIFIED_VALID_FOR))
+                .orElse(false);
+        if (!verified) {
+            throw new BadRequestException("이메일 인증이 필요합니다.");
+        }
+    }
+
+    // 가입이 끝난 뒤 인증 기록 삭제: 한 번 쓴 인증은 다시 쓸 수 없게 함
+    public void remove(String rawEmail) {
+        String email = EmailNormalizer.normalize(rawEmail);
+        emailVerificationRepository.findByEmail(email).ifPresent(emailVerificationRepository::delete);
     }
 
     private void saveCode(String email, String code, LocalDateTime now) {
