@@ -8,7 +8,7 @@ import Modal from '../components/Modal'
 
 // 내 계정: 가입 정보를 보여 주고, 맨 아래에 회원 탈퇴를 둠
 export default function Account() {
-    const { me, logout } = useAuth()
+    const { me } = useAuth()
     const navigate = useNavigate()
     const [confirming, setConfirming] = useState(false)
     const [password, setPassword] = useState('')
@@ -31,9 +31,8 @@ export default function Account() {
         setSubmitting(true)
         try {
             await deleteAccount(password)
-            // 서버에서 계정이 사라졌으니 토큰을 지우고 메인으로 보냄 (알림은 state로 넘겨 홈에서 보여 줄 수 있음)
-            logout()
-            navigate('/', { replace: true })
+            // 서버에서 계정이 사라졌으니 탈퇴 완료 화면으로 보냄 (로그아웃은 그 화면에서 처리)
+            navigate('/account/deleted', { replace: true, state: { deleted: true } })
         } catch (err) {
             // 비밀번호가 틀리면 서버가 400과 이유를 줌: 창 안에 그대로 보여 줌
             setError(getErrorMessage(err))

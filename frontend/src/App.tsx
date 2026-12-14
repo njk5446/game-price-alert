@@ -7,6 +7,7 @@ import Signup from "./pages/Signup.tsx";
 import NavBar from "./components/NavBar.tsx";
 import RequireAuth from "./components/RequireAuth.tsx";
 import Account from "./pages/Account.tsx";
+import AccountDeleted from "./pages/AccountDeleted.tsx";
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
           </RequireAuth>
           }
         />
+        <Route path="/account/deleted" element={<AccountDeleted />} />
         <Route path="/games/:itadId" element={<GameDetail />} />
       </Routes>
     </>

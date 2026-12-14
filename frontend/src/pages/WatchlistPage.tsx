@@ -34,7 +34,7 @@ export default function WatchlistPage() {
     const reached = items.filter((item) => item.isBelowTarget).length
 
     return (
-        <div className="page">
+        <div className="page watch-page">
             <div className="list-head">
                 <h1>내 찜 목록</h1>
                 {items.length > 0 && (

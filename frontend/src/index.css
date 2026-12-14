@@ -2146,10 +2146,11 @@ code {
 /* 내 계정 화면 */
 .account-page {
   width: min(560px, 100%); /* 내용이 적은 화면이라 좁은 폭으로 가운데에 둠 */
+  padding-top: 8vh; /* 상단 메뉴에 바짝 붙어 보이지 않게 내림 */
 }
 
 .account-card {
-  margin: 0 0 16px;
+  margin: 0 0 20px;
   padding: 18px 20px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -2197,4 +2198,9 @@ code {
 .account-danger .btn-danger-solid {
   flex: none;
   padding: 0 18px;
+}
+
+/* 내 찜 목록: 상단 메뉴에 바짝 붙어 보이지 않게 위쪽 여백을 둠 */
+.watch-page {
+  padding-top: 4vh;
 }
