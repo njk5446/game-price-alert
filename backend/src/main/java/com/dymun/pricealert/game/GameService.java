@@ -80,10 +80,11 @@ public class GameService {
     }
 
     // 게임 목록 조회: type이 game인 것만 걸러서 반환
-    // 결과를 캐시에 저장: 같은 offset, limit 요청은 5분 동안 ITAD를 호출하지 않고 저장된 값을 반환 (예외가 나면 저장되지 않음)
+    // sort: "discount"(할인율 높은 순) 또는 "price"(낮은 가격 순), null이면 기본 정렬 / tag: 장르 태그, null이면 전체
+    // 결과를 캐시에 저장: 같은 offset, limit, sort, tag 요청은 5분 동안 ITAD를 호출하지 않고 저장된 값을 반환 (예외가 나면 저장되지 않음)
     @Cacheable(CacheConfig.DEALS_CACHE)
-    public GameListResponse getDeals(int offset, int limit) {
-        ItadDealsResponse dealsResponse = itadClient.deals(offset, limit);
+    public GameListResponse getDeals(int offset, int limit, String sort, String tag) {
+        ItadDealsResponse dealsResponse = itadClient.deals(offset, limit, toItadSort(sort), tag);
 
         List<GameListResponse.GameListItem> games = new ArrayList<>();
         for (ItadDealsResponse.ItadDealsResult result : dealsResponse.getList()) {
@@ -93,6 +94,18 @@ public class GameService {
         }
 
         return new GameListResponse(games, dealsResponse.getNextOffset(), dealsResponse.getHasMore());
+    }
+
+    // 우리 API의 정렬 값을 ITAD 정렬 값으로 변환 (ITAD 표기가 외부에 드러나지 않게 하고, 허용하는 값을 여기서 한정)
+    private String toItadSort(String sort) {
+        if (sort == null) {
+            return null;
+        }
+        return switch (sort) {
+            case "discount" -> "-cut";
+            case "price" -> "price";
+            default -> throw new BadRequestException("지원하지 않는 정렬입니다");
+        };
     }
 
 

@@ -11,6 +11,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -102,16 +103,29 @@ public class ItadClient {
     }
 
     // 현재 할인 중인 게임 목록 조회(전체 게임 둘러보기 화면용, offset 기반 페이지네이션)
-    public ItadDealsResponse deals(int offset, int limit) {
-        return restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/deals/v2")
-                        .queryParam("country", "KR")
-                        .queryParam("offset", offset)
-                        .queryParam("limit", limit)
-                        .queryParam("shops", 61)
-                        .queryParam("filter", "{filter}")
-                        .build(Map.of("filter", "{\"type\":[1]}")))
+    // sort: ITAD 정렬 값 (예: "-cut" 할인율 높은 순, "price" 낮은 가격 순), null이면 ITAD 기본 정렬
+    // tag: 이 태그(장르)를 가진 게임만, null이면 전체
+    // 요청을 JSON 본문(POST)으로 보냄: 사용자가 보낸 태그 값을 URL이나 JSON 문자열에 직접 끼워 넣지 않아도 되어서 안전함
+    public ItadDealsResponse deals(int offset, int limit, String sort, String tag) {
+        Map<String, Object> filter = new LinkedHashMap<>();
+        filter.put("type", List.of(1)); // 1 = 게임 (dlc, 번들 등 제외)
+        if (tag != null) {
+            filter.put("tags", List.of(tag));
+        }
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("country", "KR");
+        body.put("offset", offset);
+        body.put("limit", limit);
+        body.put("shops", List.of(61)); // 61 = 스팀
+        body.put("filter", filter);
+        if (sort != null) {
+            body.put("sort", sort);
+        }
+
+        return restClient.post()
+                .uri("/deals/v2")
+                .body(body)
                 .retrieve()
                 .body(ItadDealsResponse.class);
     }
