@@ -933,3 +933,76 @@ nav button {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* 검색창: 입력칸 오른쪽 끝에 돋보기(검색) 버튼 */
+.search-box {
+  position: relative;
+}
+
+.search-input {
+  padding-right: 52px; /* 돋보기 버튼과 브라우저 기본 지우기(X) 버튼이 겹치지 않게 */
+}
+
+.search-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.search-button:hover {
+  color: var(--accent);
+}
+
+/* 검색 결과: 할인 중만 보기 스위치, 돌아가기 링크 */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--text-h);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-solid);
+  cursor: pointer;
+}
+
+/* 스팀에서 팔지 않는 게임의 가격 자리 */
+.price-none {
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* 자동완성의 작은 썸네일에는 "이미지 없음" 글자가 들어가지 않아서 빈 칸으로 둠 */
+.suggestions .thumb-empty::after {
+  content: none;
+}
+
+.suggestions .thumb-empty {
+  background: var(--code-bg);
+}
+
+/* 목록 제목 아래 줄: 오른쪽에 할인 중만 보기 */
+.list-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 8px;
+}

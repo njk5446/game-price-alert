@@ -63,15 +63,25 @@ export const searchGames = async (title: string): Promise<GameSearchResult[]> =>
   return res.data
 }
 
-// 할인 목록 조회: tag(장르)와 sort(discount, price)는 없으면 서버가 전체, 기본 정렬로 처리
-export const getDeals = async (
-  offset = 0,
-  limit = 20,
-  tag?: string | null,
-  sort?: string,
-): Promise<GameList> => {
+// 목록 조회 조건: 없는 값은 요청에 싣지 않고 서버가 기본값으로 처리함
+export interface DealsQuery {
+  tag?: string | null     // 장르 (영어 태그 이름)
+  sort?: string           // discount, price
+  keyword?: string | null // 제목 검색어
+  onSale?: boolean        // false면 할인 안 하는 게임도 포함 (서버 기본값은 true)
+}
+
+// 게임 목록 조회: 홈의 둘러보기와 제목 검색 결과가 같은 API를 씀
+export const getDeals = async (offset = 0, limit = 20, query: DealsQuery = {}): Promise<GameList> => {
   const res = await client.get<GameList>('/games/deals', {
-    params: { offset, limit, tag: tag || undefined, sort: sort || undefined }, // 빈 값은 요청에 싣지 않음
+    params: {
+      offset,
+      limit,
+      tag: query.tag || undefined,
+      sort: query.sort || undefined,
+      keyword: query.keyword || undefined,
+      onSale: query.onSale === false ? false : undefined,
+    },
   })
   return res.data
 }

@@ -1,26 +1,50 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import type { FormEvent, KeyboardEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getDeals, searchGames } from '../api/games'
 import type { GameListItem, GameSearchResult } from '../api/games'
 import { getErrorMessage } from '../api/client'
 import { getMyWatchlist } from '../api/watchlist'
 import type { Watchlist } from '../api/watchlist'
 import { useAuth } from '../auth/AuthContext'
+import GameCard from '../components/GameCard'
 import WatchModal from '../components/WatchModal'
-import { discountTier, flagLabel, formatPrice } from '../format'
 import { GENRES, SORTS } from '../genres'
 
+// 지금 화면에 쌓아 둔 목록: key가 현재 조건과 다르면 이전 조건의 목록이라 버림
+interface ListState {
+    key: string
+    games: GameListItem[]
+    nextOffset: number
+    hasMore: boolean
+}
+
 export default function Home() {
-    const [games, setGames] = useState<GameListItem[]>([])
+    // 목록 조건(검색어, 장르, 정렬, 할인 중만 보기)은 주소에 둠: 뒤로 가기, 새로 고침, 주소 공유가 그대로 됨
+    const [params, setParams] = useSearchParams()
+    const keyword = params.get('q')                       // 엔터로 검색한 검색어 (없으면 둘러보기)
+    const tag = params.get('tag')                          // 선택한 장르 (없으면 전체)
+    const sort = params.get('sort') ?? ''                  // 선택한 정렬 ('' 은 기본)
+    const saleParam = params.get('sale')
+    const onSale = saleParam != null ? saleParam === '1' : keyword == null // 기본값: 둘러보기는 할인 중만, 검색은 모든 게임
+    const queryKey = `${keyword ?? ''}|${tag ?? ''}|${sort}|${onSale}`
+
+    const [list, setList] = useState<ListState>({ key: queryKey, games: [], nextOffset: 0, hasMore: true })
+    const current = list.key === queryKey ? list : { key: queryKey, games: [], nextOffset: 0, hasMore: true }
     const [error, setError] = useState('')
-    const [keyword, setKeyword] = useState('')                      // 검색창 입력값
-    const [suggestions, setSuggestions] = useState<GameSearchResult[]>([]) // 미리보기 결과
-    const [nextOffset, setNextOffset] = useState(0) // 다음에 요청할 위치
-    const [hasMore, setHasMore] = useState(true) // 더 있는지
     const [loading, setLoading] = useState(false) // 불러오는 중
-    const [tag, setTag] = useState<string | null>(null) // 선택한 장르 (null은 전체)
-    const [sort, setSort] = useState('') // 선택한 정렬 ('' 은 기본)
+    const activeKey = useRef(queryKey) // 응답이 돌아왔을 때 그 사이에 조건이 바뀌었는지 확인하는 데 씀
+    useEffect(() => {
+        activeKey.current = queryKey
+    }, [queryKey])
+
+    const [typed, setTyped] = useState<string | null>(null)         // 사용자가 직접 입력 중인 값 (null이면 주소의 검색어를 보여 줌)
+    const inputValue = typed ?? keyword ?? ''
+    const [suggestions, setSuggestions] = useState<GameSearchResult[]>([]) // 자동완성 결과
+    const [suggestionsOpen, setSuggestionsOpen] = useState(false)   // 자동완성을 펼칠지 (바깥을 누르거나 Esc로 닫음, 검색어는 지우지 않음)
+    const [searchError, setSearchError] = useState('')
     const bottomRef = useRef<HTMLDivElement>(null) // 목록 맨 아래 감지용
+    const searchBoxRef = useRef<HTMLDivElement>(null) // 검색창 영역 (바깥 클릭 판단용)
     const { me } = useAuth()
     const [watched, setWatched] = useState<Map<string, Watchlist>>(new Map()) // 내가 찜한 게임 (itadId → 찜 정보): 하트를 채우고, 모달에서 목표가를 바꾸거나 삭제하기 위함
     const [watchTarget, setWatchTarget] = useState<GameListItem | null>(null) // 찜 모달에 띄울 게임
@@ -30,7 +54,7 @@ export default function Home() {
 
     // 로그인한 경우에만 내 찜 목록을 불러와서 이미 찜한 게임의 하트를 채움
     useEffect(() => {
-        if (!me) return // 로그아웃 상태의 하트는 아래 isWatched가 비워서 보여 줌
+        if (!me) return // 로그아웃 상태의 하트는 위 isWatched가 비워서 보여 줌
         let cancelled = false
         getMyWatchlist()
             .then((items) => {
@@ -44,36 +68,36 @@ export default function Home() {
         }
     }, [me])
 
-    // 지금 선택된 장르와 정렬: 응답이 돌아왔을 때 그 사이에 필터가 바뀌었는지 확인하는 데 씀
-    const filterKey = useRef('|')
-
-    // 장르나 정렬을 바꾸면 목록을 처음부터 다시 불러옴
-    const changeFilter = (nextTag: string | null, nextSort: string) => {
-        filterKey.current = `${nextTag ?? ''}|${nextSort}`
-        setTag(nextTag)
-        setSort(nextSort)
-        setGames([])
-        setNextOffset(0)
-        setHasMore(true)
-        setLoading(false)
+    // 주소의 조건 일부를 바꿈 (null이면 그 조건을 뺌). 새 주소로 이동하므로 뒤로 가기로 이전 조건으로 돌아갈 수 있음
+    const updateParams = (patch: Record<string, string | null>) => {
+        const next = new URLSearchParams(params)
+        for (const [name, value] of Object.entries(patch)) {
+            if (value == null || value === '') next.delete(name)
+            else next.set(name, value)
+        }
+        setParams(next)
         setError('')
+        setLoading(false)
     }
 
     // 다음 페이지 불러오기
     const loadMore = async () => {
-        if (loading || !hasMore) return
-        const requested = filterKey.current
+        if (loading || !current.hasMore) return
+        const requested = queryKey
         setLoading(true)
         try {
-            const data = await getDeals(nextOffset, 20, tag, sort)
-            if (requested !== filterKey.current) return // 기다리는 동안 필터가 바뀌었으면 이전 결과는 버림
-            setGames(games.concat(data.games))
-            setNextOffset(data.nextOffset)
-            setHasMore(data.hasMore)
+            const data = await getDeals(current.nextOffset, 20, { tag, sort, keyword, onSale })
+            if (requested !== activeKey.current) return // 기다리는 동안 조건이 바뀌었으면 이전 결과는 버림
+            setList({
+                key: requested,
+                games: current.games.concat(data.games),
+                nextOffset: data.nextOffset,
+                hasMore: data.hasMore,
+            })
         } catch (err) {
-            if (requested === filterKey.current) setError(getErrorMessage(err))
+            if (requested === activeKey.current) setError(getErrorMessage(err))
         } finally {
-            if (requested === filterKey.current) setLoading(false)
+            if (requested === activeKey.current) setLoading(false)
         }
     }
 
@@ -90,9 +114,9 @@ export default function Home() {
         return () => observer.disconnect()
     })
 
-    // 입력이 멈춘 뒤 0.3초가 지나면 검색 (타이핑하는 동안은 요청하지 않음)
+    // 입력이 멈춘 뒤 0.3초가 지나면 자동완성 (타이핑하는 동안은 요청하지 않음)
     useEffect(() => {
-        const word = keyword.trim()
+        const word = inputValue.trim()
         if (word.length < 2) return
 
         let cancelled = false
@@ -106,23 +130,90 @@ export default function Home() {
         }, 300)
 
         return () => {
-            cancelled = true     // 새로 입력하면 이전 검색 결과는 버림
+            cancelled = true     // 새로 입력하면 이전 결과는 버림
             clearTimeout(timer)
         }
-    }, [keyword])
+    }, [inputValue])
 
-    const showSuggestions = keyword.trim().length >= 2 && suggestions.length > 0
+    // 검색창 바깥을 누르면 자동완성만 닫음 (검색어는 그대로 둠)
+    useEffect(() => {
+        const onPointerDown = (e: PointerEvent) => {
+            if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+                setSuggestionsOpen(false)
+            }
+        }
+        document.addEventListener('pointerdown', onPointerDown)
+        return () => document.removeEventListener('pointerdown', onPointerDown)
+    }, [])
+
+    const showSuggestions = suggestionsOpen && inputValue.trim().length >= 2 && suggestions.length > 0
+
+    // 엔터나 검색 버튼: 제목에 걸린 모든 게임을 목록으로 보여 줌 (이미 고른 장르, 정렬, 할인 중만 보기는 그대로 두고 검색어만 바꿈)
+    const submitSearch = (e: FormEvent) => {
+        e.preventDefault()
+        const word = inputValue.trim()
+        if (word === '') {
+            // 입력칸을 비우고 엔터를 치면 검색어만 빼고 둘러보기로 돌아감 (지우는 것만으로는 결과가 바뀌지 않음, 장르 등 다른 조건은 유지)
+            setSearchError('')
+            setSuggestionsOpen(false)
+            setTyped(null)
+            const next = new URLSearchParams(params)
+            next.delete('q')
+            setParams(next)
+            return
+        }
+        if (word.length < 2) {
+            setSearchError('검색어를 2자 이상 입력해 주세요.')
+            return
+        }
+        setSearchError('')
+        setSuggestionsOpen(false)
+        setTyped(null)
+        const next = new URLSearchParams(params)
+        next.set('q', word)
+        setParams(next)
+    }
+
+    const handleKeywordChange = (value: string) => {
+        setTyped(value)
+        setSuggestionsOpen(true)
+        setSearchError('')
+    }
+
+    const handleSearchKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setSuggestionsOpen(false)
+    }
+
+    const title = keyword != null ? `‘${keyword}’ 검색 결과` : onSale ? '할인 중인 게임' : '전체 게임'
+    const emptyText = keyword != null
+        ? (onSale
+            ? '할인 중인 게임이 없어요. “할인 중만 보기”를 끄면 할인하지 않는 게임도 볼 수 있어요.'
+            : `‘${keyword}’에 해당하는 게임을 찾지 못했어요. 영어 제목으로 검색해 보세요.`)
+        : '조건에 맞는 게임이 없습니다.'
 
     return (
         <div className="page">
-            <div className="search">
-                <input
-                    className="auth-input"
-                    type="search"
-                    placeholder="게임 검색 (영어, 2자 이상)"
-                    value={keyword}
-                    onChange={(e) => setKeyword(e.target.value)}
-                />
+            <div className="search" ref={searchBoxRef} onKeyDown={handleSearchKeyDown}>
+                <form onSubmit={submitSearch} role="search">
+                    <div className="search-box">
+                        <input
+                            className="auth-input search-input"
+                            type="search"
+                            enterKeyHint="search"
+                            placeholder="게임 검색 (영어, 2자 이상)"
+                            aria-label="게임 검색"
+                            value={inputValue}
+                            onChange={(e) => handleKeywordChange(e.target.value)}
+                            onFocus={() => setSuggestionsOpen(true)}
+                        />
+                        <button type="submit" className="search-button" aria-label="검색">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="M20 20l-3.5-3.5" />
+                            </svg>
+                        </button>
+                    </div>
+                </form>
                 {showSuggestions && (
                     <ul className="suggestions">
                         {suggestions.map((game) => (
@@ -136,8 +227,9 @@ export default function Home() {
                     </ul>
                 )}
             </div>
+            {searchError && <p className="auth-hint error list-status">{searchError}</p>}
 
-            {/* 장르 칩: 하나만 선택. 누르면 그 장르의 할인 게임만 처음부터 다시 불러옴 */}
+            {/* 장르 칩: 하나만 선택. 검색 중에도 함께 쓸 수 있음 */}
             <div className="chips" role="group" aria-label="장르">
                 {GENRES.map((genre) => (
                     <button
@@ -145,7 +237,7 @@ export default function Home() {
                         type="button"
                         className={`chip${genre.tag === tag ? ' active' : ''}`}
                         aria-pressed={genre.tag === tag}
-                        onClick={() => changeFilter(genre.tag, sort)}
+                        onClick={() => updateParams({ tag: genre.tag })}
                     >
                         {genre.label}
                     </button>
@@ -153,65 +245,43 @@ export default function Home() {
             </div>
 
             <div className="list-head">
-                <h1>할인 중인 게임</h1>
+                <h1>{title}</h1>
                 <select
                     className="sort-select"
                     aria-label="정렬"
                     value={sort}
-                    onChange={(e) => changeFilter(tag, e.target.value)}
+                    onChange={(e) => updateParams({ sort: e.target.value })}
                 >
                     {SORTS.map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
                     ))}
                 </select>
             </div>
+            <div className="list-tools">
+                <label className="switch">
+                    <input
+                        type="checkbox"
+                        checked={onSale}
+                        onChange={(e) => updateParams({ sale: e.target.checked ? '1' : '0' })}
+                    />
+                    <span>할인 중만 보기</span>
+                </label>
+            </div>
 
             {error && <p className="auth-hint error list-status">{error}</p>}
             <ul className="game-grid">
-                {games.map((game) => (
-                    <li key={game.itadId}>
-                        {/* 하트는 링크 안이 아니라 옆에 둠: 링크 안에 버튼을 넣을 수 없고, 누르면 상세로 넘어가 버리기 때문 */}
-                        <button
-                            type="button"
-                            className={`heart${isWatched(game.itadId) ? ' on' : ''}`}
-                            aria-label={isWatched(game.itadId) ? `${game.title} 찜한 게임` : `${game.title} 찜하기`}
-                            aria-pressed={isWatched(game.itadId)}
-                            onClick={() => setWatchTarget(game)}
-                        >
-                            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                                <path
-                                    d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 2.7 4.5 6.3 4.5c2 0 3.5 1.1 4.2 2.4h3c.7-1.3 2.2-2.4 4.2-2.4 3.6 0 5.4 3.8 3.9 7.3C19.5 16.4 12 21 12 21z"
-                                    fill="currentColor"
-                                    strokeWidth="1.8"
-                                    strokeLinejoin="round"
-                                />
-                            </svg>
-                        </button>
-                        {/* 카드 전체가 링크: 제목만이 아니라 어디를 눌러도 상세로 이동 (모바일에서 누르기 쉽게) */}
-                        <Link className="game-card" to={`/games/${game.itadId}`}>
-                            {/* 표지 위에 할인율과 최저가 배지를 겹쳐 올려서 가장 먼저 눈에 들어오게 함 */}
-                            <div className="game-card-cover">
-                                {game.boxart ? <img src={game.boxart} alt="" loading="lazy" /> : <span className="thumb-empty" />}
-                                {game.discountRate != null && game.discountRate > 0 && (
-                                    <span className="badge cover-badge-top" data-tier={discountTier(game.discountRate)}>-{game.discountRate}%</span>
-                                )}
-                                {flagLabel(game.flag) && <span className="flag-badge" data-flag={game.flag}>{flagLabel(game.flag)}</span>}
-                            </div>
-                            <div className="game-card-info">
-                                <span className="game-card-title">{game.title}</span>
-                                <div className="game-card-price">
-                                    {/* 정가에 줄을 그어 할인된 현재가와 한눈에 비교되게 함 */}
-                                    {game.regularPrice != null && game.regularPrice !== game.currentPrice && (
-                                        <s className="price-regular">{formatPrice(game.regularPrice)}</s>
-                                    )}
-                                    <strong>{formatPrice(game.currentPrice)}</strong>
-                                </div>
-                            </div>
-                        </Link>
-                    </li>
+                {current.games.map((game) => (
+                    <GameCard key={game.itadId} game={game} watched={isWatched(game.itadId)} onHeart={setWatchTarget} />
                 ))}
             </ul>
             <div ref={bottomRef} style={{ height: 1 }} />
+            {loading && <p className="list-status">불러오는 중...</p>}
+            {!current.hasMore && !loading && !error && (
+                <p className="list-status">
+                    {current.games.length === 0 ? emptyText : '모든 게임을 확인했어요'}
+                </p>
+            )}
+
             {watchTarget && (
                 <WatchModal
                     game={watchTarget}
@@ -227,12 +297,6 @@ export default function Home() {
                     }
                     onClose={() => setWatchTarget(null)}
                 />
-            )}
-            {loading && <p className="list-status">불러오는 중...</p>}
-            {!hasMore && !loading && !error && (
-                <p className="list-status">
-                    {games.length === 0 ? '조건에 맞는 할인 게임이 없습니다.' : '마지막입니다.'}
-                </p>
             )}
         </div>
     )
