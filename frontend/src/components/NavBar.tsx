@@ -62,10 +62,8 @@ export default function NavBar() {
                         <button type="button" className="nav-logout" onClick={handleLogout}>로그아웃</button>
                     </>
                 ) : (
-                    <>
-                        <Link to="/login" className="nav-login">로그인</Link>
-                        <Link to="/signup" className="nav-signup">회원가입</Link>
-                    </>
+                    // 회원가입은 로그인 화면 아래 링크로 들어가게 하고, 메뉴에는 로그인만 둠
+                    <Link to="/login" className="nav-login">로그인</Link>
                 ))}
             </div>
         </nav>

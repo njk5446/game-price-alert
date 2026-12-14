@@ -492,22 +492,6 @@ code {
   color: var(--accent);
 }
 
-.nav-signup {
-  padding: 0 16px;
-  min-height: 38px !important;
-  border: 1px solid var(--accent-border);
-  border-radius: 8px;
-  color: var(--accent);
-  font-weight: 600;
-  transition: background 0.15s, color 0.15s;
-}
-
-.nav-signup:hover {
-  background: var(--accent-solid);
-  border-color: var(--accent-solid);
-  color: var(--on-accent);
-}
-
 .nav-user {
   display: inline-flex;
   align-items: center;
@@ -586,15 +570,10 @@ code {
   }
 
   .nav-login,
-  .nav-logout,
-  .nav-signup {
+  .nav-logout {
     padding: 0 8px;
     font-size: 14px;
     white-space: nowrap;
-  }
-
-  .nav-signup {
-    padding: 0 10px;
   }
 }
 
