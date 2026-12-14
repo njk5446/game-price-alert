@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { getDeals, searchGames } from '../api/games'
 import type { GameListItem, GameSearchResult } from '../api/games'
 import { getErrorMessage } from '../api/client'
-import { formatPrice } from '../format'
+import { flagLabel, formatPrice } from '../format'
 
 export default function Home() {
     const [games, setGames] = useState<GameListItem[]>([])
@@ -99,18 +99,22 @@ export default function Home() {
                     <li key={game.itadId}>
                         {/* 카드 전체가 링크: 제목만이 아니라 어디를 눌러도 상세로 이동 (모바일에서 누르기 쉽게) */}
                         <Link className="game-card" to={`/games/${game.itadId}`}>
-                            {game.boxart ? <img src={game.boxart} alt="" loading="lazy" /> : <span className="thumb-empty" />}
+                            {/* 표지 위에 할인율과 최저가 배지를 겹쳐 올려서 가장 먼저 눈에 들어오게 함 */}
+                            <div className="game-card-cover">
+                                {game.boxart ? <img src={game.boxart} alt="" loading="lazy" /> : <span className="thumb-empty" />}
+                                {game.discountRate != null && game.discountRate > 0 && (
+                                    <span className="badge cover-badge-top">-{game.discountRate}%</span>
+                                )}
+                                {flagLabel(game.flag) && <span className="flag-badge">{flagLabel(game.flag)}</span>}
+                            </div>
                             <div className="game-card-info">
                                 <span className="game-card-title">{game.title}</span>
                                 <div className="game-card-price">
-                                    <span className="badge">-{game.discountRate}%</span>
-                                    <div className="price-stack">
-                                        {/* 정가에 줄을 그어 할인된 현재가와 한눈에 비교되게 함 */}
-                                        {game.regularPrice != null && game.regularPrice !== game.currentPrice && (
-                                            <s className="price-regular">{formatPrice(game.regularPrice)}</s>
-                                        )}
-                                        <strong>{formatPrice(game.currentPrice)}</strong>
-                                    </div>
+                                    {/* 정가에 줄을 그어 할인된 현재가와 한눈에 비교되게 함 */}
+                                    {game.regularPrice != null && game.regularPrice !== game.currentPrice && (
+                                        <s className="price-regular">{formatPrice(game.regularPrice)}</s>
+                                    )}
+                                    <strong>{formatPrice(game.currentPrice)}</strong>
                                 </div>
                             </div>
                         </Link>
