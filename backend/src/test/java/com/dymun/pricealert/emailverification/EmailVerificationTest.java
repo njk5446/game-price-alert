@@ -14,6 +14,7 @@ class EmailVerificationTest {
     private static final LocalDateTime SENT_AT = LocalDateTime.of(2026, 12, 14, 10, 0, 0);
     private static final Duration VALID_FOR = Duration.ofMinutes(5);
     private static final Duration COOLDOWN = Duration.ofSeconds(30);
+    private static final Duration LOCK_FOR = Duration.ofMinutes(10);
 
     private EmailVerification newVerification() {
         return new EmailVerification("a@example.com", "123456", SENT_AT, VALID_FOR);
@@ -50,17 +51,51 @@ class EmailVerificationTest {
         assertThat(verification.matches("654321")).isFalse();
     }
 
+    // 번호를 한 번 틀린 것으로 기록 (5번 한도, 한도에 이르면 10분 잠금)
+    private void fail(EmailVerification verification, LocalDateTime now) {
+        verification.recordFailedAttempt(now, 5, LOCK_FOR);
+    }
+
     @Test
     void 틀린_횟수가_한도에_이르면_잠긴다() {
         EmailVerification verification = newVerification();
+        LocalDateTime now = SENT_AT.plusMinutes(1);
 
         for (int i = 0; i < 4; i++) {
-            verification.recordFailedAttempt();
+            fail(verification, now);
         }
-        assertThat(verification.isLocked(5)).isFalse(); // 4번 틀림: 아직 한 번 남음
+        assertThat(verification.isLocked(now)).isFalse(); // 4번 틀림: 아직 한 번 남음
 
-        verification.recordFailedAttempt();
-        assertThat(verification.isLocked(5)).isTrue(); // 5번 틀림: 잠김
+        fail(verification, now);
+        assertThat(verification.isLocked(now)).isTrue(); // 5번 틀림: 잠김
+    }
+
+    @Test
+    void 잠금은_정해진_시간이_지나야_풀린다() {
+        EmailVerification verification = newVerification();
+        LocalDateTime lockedAt = SENT_AT.plusMinutes(1);
+        for (int i = 0; i < 5; i++) {
+            fail(verification, lockedAt);
+        }
+
+        assertThat(verification.isLocked(lockedAt.plusMinutes(9).plusSeconds(59))).isTrue();
+        assertThat(verification.isLocked(lockedAt.plusMinutes(10))).isFalse();
+        assertThat(verification.remainingLock(lockedAt.plusMinutes(4))).isEqualTo(Duration.ofMinutes(6));
+    }
+
+    @Test
+    void 틀릴_때마다_남은_횟수가_줄고_0_아래로_내려가지_않는다() {
+        EmailVerification verification = newVerification();
+        LocalDateTime now = SENT_AT.plusMinutes(1);
+        assertThat(verification.remainingAttempts(5)).isEqualTo(5);
+
+        fail(verification, now);
+        assertThat(verification.remainingAttempts(5)).isEqualTo(4);
+
+        for (int i = 0; i < 6; i++) {
+            fail(verification, now);
+        }
+        assertThat(verification.remainingAttempts(5)).isZero();
     }
 
     @Test
@@ -84,14 +119,15 @@ class EmailVerificationTest {
     void 번호를_다시_발급하면_상태가_처음으로_돌아간다() {
         EmailVerification verification = newVerification();
         for (int i = 0; i < 5; i++) {
-            verification.recordFailedAttempt();
+            fail(verification, SENT_AT.plusMinutes(1));
         }
         verification.markVerified(SENT_AT.plusMinutes(1));
 
-        LocalDateTime reissuedAt = SENT_AT.plusMinutes(3);
+        LocalDateTime reissuedAt = SENT_AT.plusMinutes(12); // 잠금(10분)이 풀린 뒤에 다시 받은 경우
         verification.reissue("999999", reissuedAt, VALID_FOR);
 
-        assertThat(verification.isLocked(5)).isFalse();
+        assertThat(verification.isLocked(reissuedAt)).isFalse();
+        assertThat(verification.remainingAttempts(5)).isEqualTo(5);
         assertThat(verification.isVerifiedWithin(reissuedAt, Duration.ofMinutes(10))).isFalse();
         assertThat(verification.matches("999999")).isTrue();
         assertThat(verification.matches("123456")).isFalse();

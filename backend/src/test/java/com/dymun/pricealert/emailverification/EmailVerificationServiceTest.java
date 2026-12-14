@@ -184,7 +184,32 @@ class EmailVerificationServiceTest {
     }
 
     @Test
-    void 다섯_번_틀리면_그_뒤에는_맞는_번호도_거부한다() {
+    void 틀리면_남은_시도_횟수를_안내한다() {
+        EmailVerification existing = verificationSentAt(LocalDateTime.now());
+        when(emailVerificationRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.verifyCode(EMAIL, "000000"))
+                .hasMessageContaining("남은 시도 4번");
+        assertThatThrownBy(() -> service.verifyCode(EMAIL, "000000"))
+                .hasMessageContaining("남은 시도 3번");
+    }
+
+    @Test
+    void 마지막_기회까지_틀리면_잠겼다고_안내한다() {
+        EmailVerification existing = verificationSentAt(LocalDateTime.now());
+        when(emailVerificationRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+
+        for (int i = 0; i < EmailVerificationService.MAX_ATTEMPTS - 1; i++) {
+            assertThatThrownBy(() -> service.verifyCode(EMAIL, "000000")).isInstanceOf(BadRequestException.class);
+        }
+
+        assertThatThrownBy(() -> service.verifyCode(EMAIL, "000000"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("10분 동안 인증할 수 없습니다");
+    }
+
+    @Test
+    void 다섯_번_틀리면_잠겨서_맞는_번호도_거부한다() {
         EmailVerification existing = verificationSentAt(LocalDateTime.now());
         when(emailVerificationRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
 
@@ -192,9 +217,60 @@ class EmailVerificationServiceTest {
             assertThatThrownBy(() -> service.verifyCode(EMAIL, "000000")).isInstanceOf(BadRequestException.class);
         }
 
-        assertThatThrownBy(() -> service.verifyCode(EMAIL, CODE)).isInstanceOf(TooManyRequestsException.class);
+        assertThatThrownBy(() -> service.verifyCode(EMAIL, CODE))
+                .isInstanceOf(TooManyRequestsException.class)
+                .hasMessageContaining("10분 뒤에 다시 시도");
         assertThat(existing.isVerifiedWithin(LocalDateTime.now(), EmailVerificationService.VERIFIED_VALID_FOR)).isFalse();
         verify(emailVerificationRepository, times(EmailVerificationService.MAX_ATTEMPTS)).save(existing); // 잠긴 뒤에는 더 저장하지 않음
+    }
+
+    // 잠금 중에 새 번호를 받을 수 있으면 틀린 횟수가 초기화되어 잠금이 의미가 없어짐
+    @Test
+    void 잠겨_있는_동안에는_인증번호를_다시_받을_수_없다() {
+        EmailVerification existing = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        when(emailVerificationRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+        for (int i = 0; i < EmailVerificationService.MAX_ATTEMPTS; i++) {
+            assertThatThrownBy(() -> service.verifyCode(EMAIL, "000000")).isInstanceOf(BadRequestException.class);
+        }
+
+        assertThatThrownBy(() -> service.sendCode(EMAIL))
+                .isInstanceOf(TooManyRequestsException.class)
+                .hasMessageContaining("다시 시도");
+
+        verifyNoInteractions(notifier);
+    }
+
+    @Test
+    void 잠금이_풀린_뒤에는_새_번호를_받고_다시_시도할_수_있다() {
+        // 11분 전에 보낸 번호를 5번 틀려 잠갔고, 그 잠금(10분)이 이미 풀린 상태
+        LocalDateTime longAgo = LocalDateTime.now().minusMinutes(11);
+        EmailVerification existing = verificationSentAt(longAgo);
+        for (int i = 0; i < EmailVerificationService.MAX_ATTEMPTS; i++) {
+            existing.recordFailedAttempt(longAgo, EmailVerificationService.MAX_ATTEMPTS, EmailVerificationService.LOCK_DURATION);
+        }
+        when(emailVerificationRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+
+        service.sendCode(EMAIL);
+
+        ArgumentCaptor<String> mailText = ArgumentCaptor.forClass(String.class);
+        verify(notifier).send(eq(EMAIL), anyString(), mailText.capture());
+        service.verifyCode(EMAIL, extractCode(mailText.getValue()));
+        assertThat(existing.isVerifiedWithin(LocalDateTime.now(), EmailVerificationService.VERIFIED_VALID_FOR)).isTrue();
+    }
+
+    // 잠금이 풀린 뒤에 예전 번호로 대입을 이어 가지 못해야 함
+    @Test
+    void 잠금이_풀려도_예전_번호는_쓸_수_없다() {
+        LocalDateTime longAgo = LocalDateTime.now().minusMinutes(11);
+        EmailVerification existing = verificationSentAt(longAgo);
+        for (int i = 0; i < EmailVerificationService.MAX_ATTEMPTS; i++) {
+            existing.recordFailedAttempt(longAgo, EmailVerificationService.MAX_ATTEMPTS, EmailVerificationService.LOCK_DURATION);
+        }
+        when(emailVerificationRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.verifyCode(EMAIL, CODE))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("만료");
     }
 
     @Test

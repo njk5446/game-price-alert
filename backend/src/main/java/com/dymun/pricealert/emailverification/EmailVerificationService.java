@@ -24,6 +24,9 @@ public class EmailVerificationService {
     static final Duration CODE_VALID_FOR = Duration.ofMinutes(5); // 번호 유효 시간
     static final Duration RESEND_COOLDOWN = Duration.ofSeconds(30); // 다시 받기 최소 간격
     static final int MAX_ATTEMPTS = 5; // 번호를 틀릴 수 있는 최대 횟수 (번호가 100만 가지뿐이라 제한이 없으면 대입으로 뚫림)
+    // 횟수를 넘기면 이 시간 동안 인증과 번호 재발송을 막음
+    // 번호 유효 시간(CODE_VALID_FOR)보다 길어야 함: 잠금이 풀릴 때 예전 번호가 이미 만료되어 있어야, 같은 번호로 후보를 지워 가며 대입하는 것을 막을 수 있음
+    static final Duration LOCK_DURATION = Duration.ofMinutes(10);
     static final Duration VERIFIED_VALID_FOR = Duration.ofMinutes(10); // 인증 후 이 시간 안에 가입해야 함
 
     private final EmailVerificationRepository emailVerificationRepository;
@@ -58,22 +61,36 @@ public class EmailVerificationService {
         EmailVerification verification = emailVerificationRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("인증번호를 먼저 요청해 주세요."));
 
-        if (verification.isLocked(MAX_ATTEMPTS)) {
-            throw new TooManyRequestsException("인증 시도 횟수를 초과했습니다. 인증번호를 다시 받아 주세요.");
+        if (verification.isLocked(now)) {
+            throw new TooManyRequestsException(lockedMessage(verification.remainingLock(now)));
         }
         if (verification.isExpired(now)) {
             throw new BadRequestException("인증번호가 만료되었습니다. 다시 받아 주세요.");
         }
         if (!verification.matches(inputCode)) {
-            // 예외를 던지기 전에 먼저 저장: 틀린 횟수가 기록되어야 5번 제한이 동작함
+            // 예외를 던지기 전에 먼저 저장: 틀린 횟수와 잠금이 기록되어야 5번 제한이 동작함
             // 이 서비스에 @Transactional을 붙이면 예외로 롤백되어 횟수가 늘지 않으므로 붙이지 않는다
-            verification.recordFailedAttempt();
+            verification.recordFailedAttempt(now, MAX_ATTEMPTS, LOCK_DURATION);
             emailVerificationRepository.save(verification);
-            throw new BadRequestException("인증번호가 올바르지 않습니다.");
+            throw new BadRequestException(wrongCodeMessage(verification.remainingAttempts(MAX_ATTEMPTS)));
         }
 
         verification.markVerified(now);
         emailVerificationRepository.save(verification);
+    }
+
+    // 틀렸을 때 안내 문구: 남은 기회를 알려 주고, 마지막 기회까지 썼으면 잠겼다고 알려 줌
+    private String wrongCodeMessage(int remaining) {
+        if (remaining == 0) {
+            return "인증번호가 올바르지 않습니다. 시도 횟수를 모두 사용해서 " + LOCK_DURATION.toMinutes() + "분 동안 인증할 수 없습니다.";
+        }
+        return "인증번호가 올바르지 않습니다. (남은 시도 " + remaining + "번)";
+    }
+
+    // 잠금 안내 문구: 남은 시간은 올림해서 "0분 뒤"처럼 보이지 않게 함
+    private String lockedMessage(Duration remaining) {
+        long minutes = (remaining.toSeconds() + 59) / 60;
+        return "인증 시도 횟수를 초과했습니다. " + minutes + "분 뒤에 다시 시도해 주세요.";
     }
 
     // 가입 전 확인: 이 이메일이 최근에 인증됐는지 (아니면 예외)
@@ -99,6 +116,10 @@ public class EmailVerificationService {
         if (verification == null) {
             verification = new EmailVerification(email, code, now, CODE_VALID_FOR);
         } else {
+            // 잠겨 있는 동안 새 번호를 받을 수 있으면 틀린 횟수가 초기화되어 잠금이 의미가 없어지므로 함께 막음
+            if (verification.isLocked(now)) {
+                throw new TooManyRequestsException(lockedMessage(verification.remainingLock(now)));
+            }
             if (!verification.canResend(now, RESEND_COOLDOWN)) {
                 throw new TooManyRequestsException("인증번호는 " + RESEND_COOLDOWN.toSeconds() + "초 후에 다시 요청할 수 있습니다.");
             }
