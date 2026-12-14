@@ -1,9 +1,8 @@
 package com.dymun.pricealert.emailverification;
 
-import jakarta.validation.constraints.Email;
+import com.dymun.pricealert.global.validation.ValidEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -12,9 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class VerifyCodeRequest {
 
-    @NotBlank(message = "이메일을 입력해 주세요")
-    @Email(message = "올바른 이메일 형식이 아닙니다")
-    @Size(max = 255, message = "이메일은 255자 이하여야 합니다")
+    @ValidEmail
     private String email;
 
     // 숫자 6자리만 허용: 형식이 틀린 입력은 DB를 조회하기 전에 걸러내고, 틀린 횟수에도 세지 않음

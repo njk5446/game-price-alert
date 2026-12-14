@@ -24,13 +24,6 @@ public class AuthController {
         userService.signUp(req.getEmail(), req.getPassword());
     }
 
-    // 이메일이 URL(쿼리)에 남으면 서버 접근 로그에 기록되므로 GET이 아닌 POST 바디로 받음
-    @Operation(summary = "이메일 중복 확인", description = "가입에 사용할 수 있는 이메일인지 확인합니다.")
-    @PostMapping("/check-email")
-    public CheckEmailResponse checkEmail(@Valid @RequestBody CheckEmailRequest req) {
-        return new CheckEmailResponse(userService.isEmailAvailable(req.getEmail()));
-    }
-
     @Operation(summary = "로그인", description = "이메일과 비밀번호로 로그인하고 JWT를 발급받습니다.")
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest req) {

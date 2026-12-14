@@ -1,6 +1,6 @@
 package com.dymun.pricealert.user;
 
-import jakarta.validation.constraints.Email;
+import com.dymun.pricealert.global.validation.ValidEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -12,10 +12,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class SignUpRequest {
 
-    // 255자: users.email 컬럼의 기본 길이
-    @NotBlank(message = "이메일을 입력해 주세요")
-    @Email(message = "올바른 이메일 형식이 아닙니다")
-    @Size(max = 255, message = "이메일은 255자 이하여야 합니다")
+    @ValidEmail
     private String email;
 
     // 8~64자, 영문·숫자·특수문자를 각각 1개 이상 포함
