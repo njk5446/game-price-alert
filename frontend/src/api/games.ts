@@ -13,6 +13,7 @@ export interface GameListItem {
   title: string                // 제목
   boxart: string | null        // 이미지
   currentPrice: number | null  // 현재가
+  regularPrice: number | null  // 정가 (할인 전)
   discountRate: number | null  // 할인율
   flag: string | null          // 할인 배지
 }

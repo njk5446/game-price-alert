@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getDeals, searchGames } from '../api/games'
 import type { GameListItem, GameSearchResult } from '../api/games'
 import { getErrorMessage } from '../api/client'
+import { formatPrice } from '../format'
 
 export default function Home() {
     const [games, setGames] = useState<GameListItem[]>([])
@@ -69,35 +70,56 @@ export default function Home() {
     const showSuggestions = keyword.trim().length >= 2 && suggestions.length > 0
 
     return (
-        <div>
-            <input
-                placeholder="게임 검색 (영어, 2자 이상)"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-            />
-            {showSuggestions && (
-                <ul>
-                    {suggestions.map((game) => (
-                        <li key={game.itadId}>
-                            {game.boxart && <img src={game.boxart} alt="" width={40} />}
-                            <Link to={`/games/${game.itadId}`}>{game.title}</Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
+        <div className="page">
+            <div className="search">
+                <input
+                    className="auth-input"
+                    type="search"
+                    placeholder="게임 검색 (영어, 2자 이상)"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                />
+                {showSuggestions && (
+                    <ul className="suggestions">
+                        {suggestions.map((game) => (
+                            <li key={game.itadId}>
+                                <Link to={`/games/${game.itadId}`}>
+                                    {game.boxart ? <img src={game.boxart} alt="" /> : <span className="thumb-empty" />}
+                                    <span>{game.title}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
 
             <h1>할인 중인 게임</h1>
-            <ul>
+            <ul className="game-grid">
                 {games.map((game) => (
                     <li key={game.itadId}>
-                        {game.boxart && <img src={game.boxart} alt="" width={60} />}
-                        <Link to={`/games/${game.itadId}`}>{game.title}</Link> / {game.currentPrice} / -{game.discountRate}%
+                        {/* 카드 전체가 링크: 제목만이 아니라 어디를 눌러도 상세로 이동 (모바일에서 누르기 쉽게) */}
+                        <Link className="game-card" to={`/games/${game.itadId}`}>
+                            {game.boxart ? <img src={game.boxart} alt="" loading="lazy" /> : <span className="thumb-empty" />}
+                            <div className="game-card-info">
+                                <span className="game-card-title">{game.title}</span>
+                                <div className="game-card-price">
+                                    <span className="badge">-{game.discountRate}%</span>
+                                    <div className="price-stack">
+                                        {/* 정가에 줄을 그어 할인된 현재가와 한눈에 비교되게 함 */}
+                                        {game.regularPrice != null && game.regularPrice !== game.currentPrice && (
+                                            <s className="price-regular">{formatPrice(game.regularPrice)}</s>
+                                        )}
+                                        <strong>{formatPrice(game.currentPrice)}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </Link>
                     </li>
                 ))}
             </ul>
             <div ref={bottomRef} style={{ height: 1 }} />
-            {loading && <p>불러오는 중...</p>}
-            {!hasMore && <p>마지막입니다.</p>}
+            {loading && <p className="list-status">불러오는 중...</p>}
+            {!hasMore && <p className="list-status">마지막입니다.</p>}
         </div>
     )
 }
