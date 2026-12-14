@@ -71,9 +71,18 @@ public class GameService {
     // 게임 검색 (자동완성): ITAD search 결과 중 game 타입만 반환 (dlc, package 등 제외)
     public List<GameSearchResponse> search(String title) {
         List<GameSearchResponse> games = new ArrayList<>();
+        for (ItadSearchResponse result : searchGames(title)) {
+            games.add(GameSearchResponse.from(result));
+        }
+        return games;
+    }
+
+    // ITAD 검색 결과 중 game 타입만 (dlc, package 등 제외)
+    private List<ItadSearchResponse> searchGames(String title) {
+        List<ItadSearchResponse> games = new ArrayList<>();
         for (ItadSearchResponse result : itadClient.search(title)) {
             if ("game".equals(result.getType())) {
-                games.add(GameSearchResponse.from(result));
+                games.add(result);
             }
         }
         return games;
@@ -81,10 +90,11 @@ public class GameService {
 
     // 게임 목록 조회: type이 game인 것만 걸러서 반환
     // sort: "discount"(할인율 높은 순) 또는 "price"(낮은 가격 순), null이면 기본 정렬 / tag: 장르 태그, null이면 전체
+    // keyword: 제목 검색어, null이면 전체 / onSale: true면 할인 중인 게임만, false면 할인 안 하는 게임도 포함
     // 결과를 캐시에 저장: 같은 offset, limit, sort, tag 요청은 5분 동안 ITAD를 호출하지 않고 저장된 값을 반환 (예외가 나면 저장되지 않음)
     @Cacheable(CacheConfig.DEALS_CACHE)
-    public GameListResponse getDeals(int offset, int limit, String sort, String tag) {
-        ItadDealsResponse dealsResponse = itadClient.deals(offset, limit, toItadSort(sort), tag);
+    public GameListResponse getDeals(int offset, int limit, String sort, String tag, String keyword, boolean onSale) {
+        ItadDealsResponse dealsResponse = itadClient.deals(offset, limit, toItadSort(sort), tag, keyword, !onSale);
 
         List<GameListResponse.GameListItem> games = new ArrayList<>();
         for (ItadDealsResponse.ItadDealsResult result : dealsResponse.getList()) {

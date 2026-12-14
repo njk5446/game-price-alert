@@ -6,6 +6,7 @@ import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import com.dymun.pricealert.external.itad.dto.ItadGameInfoResponse;
 import org.springframework.core.ParameterizedTypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -19,6 +20,8 @@ import java.util.Optional;
 // ITAD API 호출하는 클라이언트
 @Component
 public class ItadClient {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build(); // 필터를 JSON 문자열로 만들 때 사용
 
     private final RestClient restClient;
 
@@ -102,30 +105,44 @@ public class ItadClient {
                 .body(new ParameterizedTypeReference<List<ItadHistoryResponse>>() {});
     }
 
-    // 현재 할인 중인 게임 목록 조회(전체 게임 둘러보기 화면용, offset 기반 페이지네이션)
+    // 게임 목록 조회(둘러보기와 제목 검색 화면용, offset 기반 페이지네이션)
     // sort: ITAD 정렬 값 (예: "-cut" 할인율 높은 순, "price" 낮은 가격 순), null이면 ITAD 기본 정렬
     // tag: 이 태그(장르)를 가진 게임만, null이면 전체
-    // 요청을 JSON 본문(POST)으로 보냄: 사용자가 보낸 태그 값을 URL이나 JSON 문자열에 직접 끼워 넣지 않아도 되어서 안전함
-    public ItadDealsResponse deals(int offset, int limit, String sort, String tag) {
+    // keyword: 제목에 이 말이 들어간 게임만, null이면 전체 (ITAD 사이트의 "Search in deals"와 같은 filter.search)
+    // includeNonDeals: true면 할인 중이 아닌 게임도 포함 (ITAD의 nondeals 옵션)
+    // GET으로 보내는 이유: filter.search는 GET의 filter 파라미터로 보냈을 때 동작함을 직접 확인함 (POST 본문에서는 무시됐음)
+    // filter는 JSON 문자열로 보내야 하므로 Jackson으로 만들고, URL에는 {filter} 자리표시자로 넣어서 값이 안전하게 인코딩되게 함
+    // (사용자가 보낸 태그와 검색어를 문자열에 직접 이어 붙이면 JSON이 깨지거나 필터가 바뀔 수 있음)
+    public ItadDealsResponse deals(int offset, int limit, String sort, String tag, String keyword, boolean includeNonDeals) {
         Map<String, Object> filter = new LinkedHashMap<>();
         filter.put("type", List.of(1)); // 1 = 게임 (dlc, 번들 등 제외)
         if (tag != null) {
             filter.put("tags", List.of(tag));
         }
-
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("country", "KR");
-        body.put("offset", offset);
-        body.put("limit", limit);
-        body.put("shops", List.of(61)); // 61 = 스팀
-        body.put("filter", filter);
-        if (sort != null) {
-            body.put("sort", sort);
+        if (keyword != null) {
+            filter.put("search", keyword);
         }
+        String filterJson = JSON.writeValueAsString(filter);
 
-        return restClient.post()
-                .uri("/deals/v2")
-                .body(body)
+        return restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/deals/v2")
+                            .queryParam("country", "KR")
+                            .queryParam("offset", offset)
+                            .queryParam("limit", limit)
+                            .queryParam("shops", 61) // 61 = 스팀
+                            .queryParam("filter", "{filter}");
+                    if (includeNonDeals) {
+                        uriBuilder.queryParam("nondeals", true);
+                    }
+                    if (sort != null) {
+                        uriBuilder.queryParam("sort", "{sort}");
+                    }
+                    Map<String, Object> vars = new LinkedHashMap<>();
+                    vars.put("filter", filterJson);
+                    vars.put("sort", sort);
+                    return uriBuilder.build(vars);
+                })
                 .retrieve()
                 .body(ItadDealsResponse.class);
     }
