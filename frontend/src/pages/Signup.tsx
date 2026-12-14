@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { SyntheticEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { sendEmailCode, signup, verifyEmailCode } from '../api/auth'
 import { getErrorMessage } from '../api/client'
+import type { Hint } from '../auth/hint'
 import {
     isPasswordValid,
     validateEmail,
     validatePasswordConfirm,
 } from '../auth/validation'
+import EmailCodeModal from '../components/EmailCodeModal'
 
 // 이메일 인증 진행 단계
-// sendFailed: 발송이 거부됨 (이미 가입된 이메일, 너무 잦은 요청, 메일 서버 오류 등) - 서버가 준 안내 문구를 보여 줌
+// sendFailed: 발송이 거부됨 (이미 가입된 이메일, 너무 잦은 요청, 잠김, 메일 서버 오류 등) - 서버가 준 안내 문구를 보여 줌
 type Stage = 'sending' | 'sent' | 'verifying' | 'verified' | 'sendFailed'
 
 interface Verification {
@@ -19,48 +21,26 @@ interface Verification {
     message?: string // sendFailed일 때 서버 안내 문구
 }
 
-// 입력칸 오른쪽에 작게 보여 주는 안내 문구 (tone은 index.css의 .signup-hint 색 구분)
-type Tone = 'muted' | 'ok' | 'error'
-interface Hint {
-    text: string
-    tone: Tone
-}
-
-const PASSWORD_HINT = '비밀번호는 8~64자이며 영문, 숫자, 특수문자를 모두 포함해야 합니다 (한글·공백 불가)'
+const PASSWORD_HINT = '8~64자, 영문·숫자·특수문자를 모두 포함 (한글·공백 불가)'
 
 // 서버의 재발송 간격(30초)과 맞춤: 이 시간 동안 "다시 받기"를 막아 불필요한 429 오류를 피함 (최종 제한은 서버가 함)
 const RESEND_SECONDS = 30
 
-// 자주 쓰는 이메일 도메인 (그 밖은 직접 입력)
-const DOMAINS = [
-    'naver.com',
-    'gmail.com',
-    'daum.net',
-    'hanmail.net',
-    'kakao.com',
-    'nate.com',
-    'icloud.com',
-    'outlook.com',
-    'hotmail.com',
-]
-const DIRECT = 'direct' // 드롭다운에서 "직접 입력"을 고른 상태
-
 export default function Signup() {
-    const [emailId, setEmailId] = useState('') // @ 앞부분
-    const [domainChoice, setDomainChoice] = useState('') // 드롭다운 선택값 ('' = 아직 안 고름)
-    const [customDomain, setCustomDomain] = useState('') // 직접 입력한 도메인
+    const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [passwordConfirm, setPasswordConfirm] = useState('')
     // 입력칸을 한 번 떠난 뒤부터 오류를 보여 주기 위한 표시 (처음부터 빨간 오류가 가득하지 않게)
     const [touched, setTouched] = useState({ email: false, password: false, passwordConfirm: false })
     // 어떤 이메일의 인증 상태인지 함께 보관: 인증 전에 이메일을 고치면 상태가 자동으로 무효가 됨
     const [verification, setVerification] = useState<Verification | null>(null)
+    const [modalOpen, setModalOpen] = useState(false) // 인증번호 입력 창이 열려 있는지
     const [code, setCode] = useState('') // 사용자가 입력한 인증번호
-    const [codeError, setCodeError] = useState('') // 인증번호 확인 실패 안내 (틀림, 만료, 횟수 초과)
+    const [codeError, setCodeError] = useState('') // 인증번호 확인 실패 안내 (틀림, 만료, 잠김)
     const [secondsLeft, setSecondsLeft] = useState(0) // "다시 받기"를 누를 수 있게 될 때까지 남은 초
     const [error, setError] = useState('')
     const [submitting, setSubmitting] = useState(false)
-    const navigate = useNavigate()
+    const [completed, setCompleted] = useState(false) // 가입을 마쳤는지
 
     const touch = (field: keyof typeof touched) =>
         setTouched((prev) => ({ ...prev, [field]: true }))
@@ -72,24 +52,13 @@ export default function Signup() {
         return () => clearTimeout(timer)
     }, [secondsLeft])
 
-    // 직접 입력 상태에서 ▾를 누르면 드롭다운으로 돌아가고, 돌아온 드롭다운을 바로 펼치기 위한 표시
-    const reopenListRef = useRef(false)
-    const handleBackToList = () => {
-        reopenListRef.current = true
-        setDomainChoice('')
-        setCustomDomain('')
-    }
-
-    const domain = domainChoice === DIRECT ? customDomain : domainChoice
-    // 둘 다 비어 있으면 빈 값으로 두어서 "이메일을 입력해 주세요"가 나오게 함
-    const email = emailId === '' && domain === '' ? '' : `${emailId}@${domain}`
     const emailError = validateEmail(email)
     const confirmError = validatePasswordConfirm(password, passwordConfirm)
     const stage = verification?.email === email ? verification.stage : null
     const verified = stage === 'verified'
     const codeSent = stage === 'sent' || stage === 'verifying'
 
-    // 각 입력칸 오른쪽에 보여 줄 안내 (이메일 칸은 한 번 떠난 뒤부터)
+    // 입력칸 위 라벨 옆에 보여 줄 안내 (이메일 칸은 한 번 떠난 뒤부터)
     let emailHint: Hint | null = null
     if (verified) {
         emailHint = { text: '이메일 인증이 완료되었습니다', tone: 'ok' }
@@ -98,24 +67,36 @@ export default function Signup() {
     } else if (stage === 'sending') {
         emailHint = { text: '인증번호를 보내는 중...', tone: 'muted' }
     } else if (codeSent) {
-        emailHint = { text: '인증번호를 보냈습니다', tone: 'ok' }
-    } else if (touched.email && emailError) {
+        emailHint = { text: '인증번호를 입력해 주세요', tone: 'muted' }
+    } else if (touched.email && email !== '' && emailError) {
+        // 비어 있는 칸은 지나가기만 해도 빨갛게 되면 보기 안 좋아서, 값을 입력한 뒤부터 오류를 보여 줌
         emailHint = { text: emailError, tone: 'error' }
-    } else if (touched.email) {
+    } else if (touched.email && email !== '') {
         emailHint = { text: '이메일 인증을 해 주세요', tone: 'muted' }
     }
 
-    let codeHint: Hint = { text: '메일로 받은 6자리 숫자를 5분 안에 입력해 주세요', tone: 'muted' }
-    if (stage === 'verifying') {
-        codeHint = { text: '확인 중...', tone: 'muted' }
+    // 인증번호 창 안에 보여 줄 안내: 결과가 창 안에서 바로 보이게 함
+    let modalMessage: Hint = { text: '메일로 받은 6자리 숫자를 5분 안에 입력해 주세요', tone: 'muted' }
+    if (verified) {
+        modalMessage = { text: '이메일 인증이 완료되었습니다.', tone: 'ok' }
+    } else if (stage === 'sending') {
+        modalMessage = { text: '인증번호를 보내는 중...', tone: 'muted' }
+    } else if (stage === 'verifying') {
+        modalMessage = { text: '확인 중...', tone: 'muted' }
+    } else if (stage === 'sendFailed') {
+        modalMessage = { text: verification?.message ?? '인증번호를 보내지 못했습니다', tone: 'error' }
     } else if (codeError) {
-        codeHint = { text: codeError, tone: 'error' }
+        modalMessage = { text: codeError, tone: 'error' }
     }
 
     const passwordHint: Hint | null =
-        touched.password && !isPasswordValid(password) ? { text: PASSWORD_HINT, tone: 'error' } : null
+        touched.password && password !== '' && !isPasswordValid(password)
+            ? { text: PASSWORD_HINT, tone: 'error' }
+            : null
     const confirmHint: Hint | null =
-        touched.passwordConfirm && confirmError ? { text: confirmError, tone: 'error' } : null
+        touched.passwordConfirm && passwordConfirm !== '' && confirmError
+            ? { text: confirmError, tone: 'error' }
+            : null
     // 화면에서도 인증 전에는 가입을 막지만, 최종 확인은 서버가 함
     const canSubmit = verified && isPasswordValid(password) && !confirmError && !submitting
 
@@ -128,6 +109,7 @@ export default function Signup() {
             await sendEmailCode(target)
             setVerification({ email: target, stage: 'sent' })
             setSecondsLeft(RESEND_SECONDS)
+            setModalOpen(true) // 발송에 성공했을 때만 번호 입력 창을 연다
         } catch (err) {
             setVerification({ email: target, stage: 'sendFailed', message: getErrorMessage(err) })
         }
@@ -161,7 +143,7 @@ export default function Signup() {
         setSubmitting(true)
         try {
             await signup({ email, password })
-            navigate('/login') // 가입이 끝나면 로그인 화면으로
+            setCompleted(true) // 가입이 끝나면 완료 안내를 보여 주고, 로그인이나 홈으로 이동할 수 있게 함
         } catch (err) {
             setError(getErrorMessage(err)) // 인증 시간이 지난 경우, 동시에 같은 이메일로 가입된 경우 등 서버가 최종 판단한 오류
         } finally {
@@ -169,164 +151,134 @@ export default function Signup() {
         }
     }
 
-    // 이메일 줄의 버튼: 인증 전 "인증번호 받기" → 발송 후 "다시 받기" → 인증 후 "이메일 변경"
+    // 이메일 칸 안쪽 오른쪽 버튼: 인증 전 "인증번호 받기" → 발송 후 "인증번호 입력"(창을 닫았을 때 다시 열기) → 인증 후 "이메일 변경"
     let emailButton
     if (verified) {
         emailButton = (
-            <button type="button" onClick={handleChangeEmail}>
+            <button type="button" className="auth-inline-button" onClick={handleChangeEmail}>
                 이메일 변경
             </button>
         )
     } else if (codeSent) {
         emailButton = (
-            <button type="button" onClick={handleSendCode} disabled={secondsLeft > 0 || stage === 'verifying'}>
-                {secondsLeft > 0 ? `다시 받기 (${secondsLeft})` : '다시 받기'}
+            <button type="button" className="auth-inline-button" onClick={() => setModalOpen(true)}>
+                인증번호 입력
             </button>
         )
     } else {
         emailButton = (
-            <button type="button" onClick={handleSendCode} disabled={!!emailError || stage === 'sending'}>
+            <button
+                type="button"
+                className="auth-inline-button"
+                onClick={handleSendCode}
+                disabled={!!emailError || stage === 'sending'}
+            >
                 인증번호 받기
             </button>
         )
     }
 
-    return (
-        <form className="signup-form" onSubmit={handleSubmit} noValidate>
-            <h1 style={{ textAlign: 'center' }}>회원가입</h1>
+    if (completed) {
+        return (
+            <div className="auth-form auth-complete">
+                <h1>가입이 완료되었습니다</h1>
+                <p>
+                    <strong>{email}</strong> 계정이 만들어졌습니다.
+                    <br />
+                    로그인하고 가격 알림을 받아 보세요.
+                </p>
+                <Link to="/login" className="auth-submit auth-link-button">로그인하기</Link>
+                <p className="auth-footer">
+                    <Link to="/">홈으로 가기</Link>
+                </p>
+            </div>
+        )
+    }
 
-            <div className="signup-row">
-                <div className="signup-field signup-field--email">
+    return (
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+            <h1>회원가입</h1>
+
+            <div className="auth-field">
+                <div className="auth-label-row">
+                    <label htmlFor="auth-email">이메일</label>
+                    {emailHint && <span className={`auth-hint ${emailHint.tone}`}>{emailHint.text}</span>}
+                </div>
+                <div className="auth-input-wrap">
                     <input
-                        type="text"
-                        placeholder="이메일 아이디"
-                        value={emailId}
-                        onChange={(e) => setEmailId(e.target.value)}
+                        id="auth-email"
+                        className={`auth-input auth-input--button${emailHint?.tone === 'error' ? ' invalid' : ''}`}
+                        type="email"
+                        autoComplete="email"
+                        placeholder="example@email.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value.trim())}
                         onBlur={() => touch('email')}
                         disabled={verified}
                     />
-                    <span>@</span>
-                    {domainChoice === DIRECT ? (
-                        // 직접 입력: 드롭다운 자리에 입력칸이 나타나고 바로 입력할 수 있음
-                        <div className="signup-combo">
-                            <input
-                                type="text"
-                                placeholder="직접 입력"
-                                value={customDomain}
-                                onChange={(e) => setCustomDomain(e.target.value)}
-                                onBlur={() => touch('email')}
-                                disabled={verified}
-                                autoFocus
-                            />
-                            <button
-                                type="button"
-                                aria-label="도메인 목록에서 선택"
-                                onClick={handleBackToList}
-                                disabled={verified}
-                            >
-                                <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true">
-                                    <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                                </svg>
-                            </button>
-                        </div>
-                    ) : (
-                        <select
-                            ref={(el) => {
-                                // 화살표로 돌아온 경우에는 목록을 바로 펼쳐서 고를 수 있게 함
-                                if (el && reopenListRef.current) {
-                                    reopenListRef.current = false
-                                    el.focus()
-                                    try {
-                                        el.showPicker()
-                                    } catch {
-                                        // 지원하지 않는 브라우저에서는 포커스만 둠
-                                    }
-                                }
-                            }}
-                            value={domainChoice}
-                            onChange={(e) => setDomainChoice(e.target.value)}
-                            onBlur={() => touch('email')}
-                            disabled={verified}
-                        >
-                            <option value="">도메인 선택</option>
-                            {DOMAINS.map((d) => (
-                                <option key={d} value={d}>{d}</option>
-                            ))}
-                            <option value={DIRECT}>직접 입력</option>
-                        </select>
-                    )}
                     {emailButton}
                 </div>
-                {emailHint && <span className={`signup-hint ${emailHint.tone}`}>{emailHint.text}</span>}
             </div>
 
-            {codeSent && (
-                <div className="signup-row">
-                    <div className="signup-field">
-                        <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={6}
-                            placeholder="인증번호 6자리"
-                            value={code}
-                            onChange={(e) => {
-                                setCode(e.target.value.replace(/\D/g, '')) // 숫자만 입력되게 함
-                                setCodeError('')
-                            }}
-                            onKeyDown={(e) => {
-                                // 엔터는 가입 제출이 아니라 인증번호 확인으로 처리
-                                if (e.key === 'Enter') {
-                                    e.preventDefault()
-                                    if (code.length === 6 && stage !== 'verifying') handleVerifyCode()
-                                }
-                            }}
-                            autoFocus
-                        />
-                        <button
-                            type="button"
-                            onClick={handleVerifyCode}
-                            disabled={code.length !== 6 || stage === 'verifying'}
-                        >
-                            확인
-                        </button>
-                    </div>
-                    <span className={`signup-hint ${codeHint.tone}`}>{codeHint.text}</span>
+            <div className="auth-field">
+                <div className="auth-label-row">
+                    <label htmlFor="auth-password">비밀번호</label>
+                    {passwordHint && <span className={`auth-hint ${passwordHint.tone}`}>{passwordHint.text}</span>}
                 </div>
+                <input
+                    id="auth-password"
+                    className={`auth-input${passwordHint ? ' invalid' : ''}`}
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="비밀번호 입력"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onBlur={() => touch('password')}
+                />
+            </div>
+
+            <div className="auth-field">
+                <div className="auth-label-row">
+                    <label htmlFor="auth-password-confirm">비밀번호 확인</label>
+                    {confirmHint && <span className={`auth-hint ${confirmHint.tone}`}>{confirmHint.text}</span>}
+                </div>
+                <input
+                    id="auth-password-confirm"
+                    className={`auth-input${confirmHint ? ' invalid' : ''}`}
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="비밀번호 재입력"
+                    value={passwordConfirm}
+                    onChange={(e) => setPasswordConfirm(e.target.value)}
+                    onBlur={() => touch('passwordConfirm')}
+                />
+            </div>
+
+            <button type="submit" className="auth-submit" disabled={!canSubmit}>
+                가입하기
+            </button>
+            {error && <p className="auth-hint error auth-error">{error}</p>}
+            <p className="auth-footer">
+                이미 계정이 있나요? <Link to="/login">로그인</Link>
+            </p>
+
+            {modalOpen && (
+                <EmailCodeModal
+                    email={email}
+                    code={code}
+                    onCodeChange={(value) => {
+                        setCode(value)
+                        setCodeError('')
+                    }}
+                    message={modalMessage}
+                    verified={verified}
+                    busy={stage === 'sending' || stage === 'verifying'}
+                    secondsLeft={secondsLeft}
+                    onVerify={handleVerifyCode}
+                    onResend={handleSendCode}
+                    onClose={() => setModalOpen(false)}
+                />
             )}
-
-            <div className="signup-row">
-                <div className="signup-field">
-                    <input
-                        type="password"
-                        placeholder="비밀번호"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        onBlur={() => touch('password')}
-                    />
-                </div>
-                {passwordHint && <span className={`signup-hint ${passwordHint.tone}`}>{passwordHint.text}</span>}
-            </div>
-
-            <div className="signup-row">
-                <div className="signup-field">
-                    <input
-                        type="password"
-                        placeholder="비밀번호 확인"
-                        value={passwordConfirm}
-                        onChange={(e) => setPasswordConfirm(e.target.value)}
-                        onBlur={() => touch('passwordConfirm')}
-                    />
-                </div>
-                {confirmHint && <span className={`signup-hint ${confirmHint.tone}`}>{confirmHint.text}</span>}
-            </div>
-
-            <div style={{ textAlign: 'center' }}>
-                <button type="submit" disabled={!canSubmit}>가입하기</button>
-                {error && <p style={{ color: 'red' }}>{error}</p>}
-                <p>
-                    이미 계정이 있나요? <Link to="/login">로그인</Link>
-                </p>
-            </div>
         </form>
     )
 }
