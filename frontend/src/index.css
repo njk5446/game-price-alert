@@ -798,17 +798,29 @@ code {
 }
 
 /* 장르 칩: 한 줄로 늘어놓고 좁은 화면에서는 가로로 밀어서 넘겨 봄 */
+/* 장르 칩: 넓은 화면에서는 줄을 바꿔 모두 보이게 하고, 좁은 화면(모바일)에서는 옆으로 밀어서 봄 */
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  margin: 14px -16px 0; /* 화면 가장자리까지 밀리게 해서 잘린 칩이 더 있다는 걸 알 수 있게 함 */
-  padding: 0 16px 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  margin: 14px 0 0;
 }
 
-.chips::-webkit-scrollbar {
-  display: none;
+@media (max-width: 640px) {
+  .chips {
+    flex-wrap: nowrap;
+    margin: 14px -16px 0; /* 화면 가장자리까지 밀리게 해서 잘린 칩이 더 있다는 걸 알 수 있게 함 */
+    padding: 0 16px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* 오른쪽 끝을 흐리게 해서 더 있다는 것을 알림 */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .chip {
@@ -824,6 +836,21 @@ code {
   white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+/* 초점 표시: 마우스로 누를 때는 흰 테두리가 남지 않게 하고, 키보드로 이동할 때만 청록 테두리를 보임 */
+.chip:focus {
+  outline: none;
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 맨 앞의 "전체"는 초기화 역할이라 조금 굵게 */
+.chip:first-child {
+  font-weight: 600;
 }
 
 .chip:hover {

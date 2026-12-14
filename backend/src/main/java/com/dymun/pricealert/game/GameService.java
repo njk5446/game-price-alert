@@ -114,6 +114,8 @@ public class GameService {
         return switch (sort) {
             case "discount" -> "-cut";
             case "price" -> "price";
+            case "latest" -> "-release-date"; // 새로 출시된 순 (ITAD 사이트 "Release date" 정렬의 주소 값)
+            case "popular" -> "rank"; // ITAD 사이트의 "Most popular" 정렬이 주소에 쓰는 값 (공식 문서에는 값 목록이 없어 사이트 주소로 확인)
             default -> throw new BadRequestException("지원하지 않는 정렬입니다");
         };
     }

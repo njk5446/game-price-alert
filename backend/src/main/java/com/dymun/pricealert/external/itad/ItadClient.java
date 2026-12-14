@@ -113,6 +113,8 @@ public class ItadClient {
     // GET으로 보내는 이유: filter.search는 GET의 filter 파라미터로 보냈을 때 동작함을 직접 확인함 (POST 본문에서는 무시됐음)
     // filter는 JSON 문자열로 보내야 하므로 Jackson으로 만들고, URL에는 {filter} 자리표시자로 넣어서 값이 안전하게 인코딩되게 함
     // (사용자가 보낸 태그와 검색어를 문자열에 직접 이어 붙이면 JSON이 깨지거나 필터가 바뀔 수 있음)
+    private static final String RELEASE_DATE_DESC = "-release-date"; // ITAD 사이트 "Release date" 정렬의 주소 값 (새로 출시된 순)
+
     public ItadDealsResponse deals(int offset, int limit, String sort, String tag, String keyword, boolean includeNonDeals) {
         Map<String, Object> filter = new LinkedHashMap<>();
         filter.put("type", List.of(1)); // 1 = 게임 (dlc, 번들 등 제외)
@@ -121,6 +123,10 @@ public class ItadClient {
         }
         if (keyword != null) {
             filter.put("search", keyword);
+        }
+        // 최신순(출시일 내림차순)은 아직 출시되지 않은 "Coming Soon" 게임이 맨 앞에 오므로, 예약 구매(pre-order) 게임은 뺌
+        if (RELEASE_DATE_DESC.equals(sort)) {
+            filter.put("notPreOrder", true);
         }
         String filterJson = JSON.writeValueAsString(filter);
 

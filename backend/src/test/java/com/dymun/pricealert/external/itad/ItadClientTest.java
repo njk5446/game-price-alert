@@ -71,6 +71,21 @@ class ItadClientTest {
     }
 
     @Test
+    void 최신순은_출시_예정_게임을_빼는_조건을_함께_보낸다() {
+        URI uri = captureDealsRequest("-release-date", null, null, false);
+
+        assertThat(decodedQuery(uri)).contains("sort=-release-date");
+        assertThat(decodedQuery(uri)).contains("\"notPreOrder\":true");
+    }
+
+    @Test
+    void 다른_정렬에는_출시_예정_제외_조건을_넣지_않는다() {
+        URI uri = captureDealsRequest("-cut", null, null, false);
+
+        assertThat(decodedQuery(uri)).doesNotContain("notPreOrder");
+    }
+
+    @Test
     void 정렬을_정하지_않으면_sort를_보내지_않는다() {
         URI uri = captureDealsRequest(null, null, null, false);
 

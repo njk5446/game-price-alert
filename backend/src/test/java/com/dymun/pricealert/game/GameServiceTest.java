@@ -67,6 +67,26 @@ class GameServiceTest {
     }
 
     @Test
+    void 인기순은_ITAD의_인기_순위_값으로_바꿔서_요청한다() {
+        ItadDealsResponse empty = response();
+        when(itadClient.deals(0, 20, "rank", null, null, false)).thenReturn(empty);
+
+        gameService.getDeals(0, 20, "popular", null, null, true);
+
+        verify(itadClient).deals(0, 20, "rank", null, null, false);
+    }
+
+    @Test
+    void 최신순은_ITAD의_출시일_내림차순_값으로_바꿔서_요청한다() {
+        ItadDealsResponse empty = response();
+        when(itadClient.deals(0, 20, "-release-date", null, null, false)).thenReturn(empty);
+
+        gameService.getDeals(0, 20, "latest", null, null, true);
+
+        verify(itadClient).deals(0, 20, "-release-date", null, null, false);
+    }
+
+    @Test
     void 정렬을_정하지_않으면_ITAD_기본_정렬을_쓴다() {
         ItadDealsResponse empty = response();
         when(itadClient.deals(0, 20, null, null, null, false)).thenReturn(empty);

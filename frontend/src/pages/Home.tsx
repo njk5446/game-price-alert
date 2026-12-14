@@ -10,7 +10,7 @@ import { useAuth } from '../auth/AuthContext'
 import GameCard from '../components/GameCard'
 import { EmptyState, ErrorState, GameCardSkeletons, Loading } from '../components/Status'
 import WatchModal from '../components/WatchModal'
-import { GENRES, SORTS } from '../genres'
+import { DEFAULT_SORT, GENRES, SORTS } from '../genres'
 
 // 지금 화면에 쌓아 둔 목록: key가 현재 조건과 다르면 이전 조건의 목록이라 버림
 interface ListState {
@@ -25,7 +25,7 @@ export default function Home() {
     const [params, setParams] = useSearchParams()
     const keyword = params.get('q')                       // 엔터로 검색한 검색어 (없으면 둘러보기)
     const tag = params.get('tag')                          // 선택한 장르 (없으면 전체)
-    const sort = params.get('sort') ?? ''                  // 선택한 정렬 ('' 은 기본)
+    const sort = params.get('sort') ?? DEFAULT_SORT        // 선택한 정렬 (주소에 없으면 인기 순)
     const saleParam = params.get('sale')
     const onSale = saleParam != null ? saleParam === '1' : keyword == null // 기본값: 둘러보기는 할인 중만, 검색은 모든 게임
     const queryKey = `${keyword ?? ''}|${tag ?? ''}|${sort}|${onSale}`
@@ -265,7 +265,7 @@ export default function Home() {
                     className="sort-select"
                     aria-label="정렬"
                     value={sort}
-                    onChange={(e) => updateParams({ sort: e.target.value })}
+                    onChange={(e) => updateParams({ sort: e.target.value === DEFAULT_SORT ? null : e.target.value })} // 기본값이면 주소에서 뺌
                 >
                     {SORTS.map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
@@ -282,7 +282,7 @@ export default function Home() {
                 </ul>
             )}
             <div ref={bottomRef} style={{ height: 1 }} />
-            {current.games.length > 0 && loading && <Loading label="더 불러오는 중" />}
+            {current.games.length > 0 && loading && <Loading />}
             {error && <ErrorState message={error} onRetry={() => setError('')} />}
             {!current.hasMore && !loading && !error && (
                 current.games.length === 0

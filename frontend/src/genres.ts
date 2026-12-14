@@ -24,9 +24,13 @@ export const GENRES: Genre[] = [
     { label: '레이싱', tag: 'Racing' },
 ]
 
-// 정렬 선택지: value는 서버가 받는 값 (빈 문자열은 기본 정렬)
+// 정렬 선택지: value는 서버가 받는 값
 export const SORTS = [
-    { label: '기본 순', value: '' },
+    { label: '인기 순', value: 'popular' },
+    { label: '최신 순', value: 'latest' },
     { label: '할인율 높은 순', value: 'discount' },
     { label: '낮은 가격 순', value: 'price' },
 ]
+
+// 정렬을 고르지 않았을 때의 기본값: 인기 순 (주소에 sort가 없으면 이 값으로 봄)
+export const DEFAULT_SORT = 'popular'
