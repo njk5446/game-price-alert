@@ -202,3 +202,8 @@ code {
   color: FieldText;
   cursor: pointer;
 }
+
+/* 버튼 글자가 두 줄로 꺾이지 않게 함 (인증번호 받기, 다시 받기 (30) 등) */
+.signup-field button {
+  white-space: nowrap;
+}

@@ -17,19 +17,15 @@ export interface Me {
     email: string
 }
 
-// 이메일 중복 확인 응답
-export interface CheckEmailResponse {
-    available: boolean // true면 가입에 사용할 수 있는 이메일
-}
-
-// 회원가입
+// 회원가입: 서버가 이메일 인증을 마쳤는지 다시 확인함
 export const signup = (data: Credentials) => client.post('/auth/signup', data)
 
-// 이메일 중복 확인: 가입 화면의 버튼용 (참고용이며 최종 판단은 가입 요청 때 서버가 함)
-export async function checkEmail(email: string): Promise<CheckEmailResponse> {
-    const res = await client.post<CheckEmailResponse>('/auth/check-email', { email })
-    return res.data
-}
+// 인증번호 발송: 이미 가입된 이메일이면 서버가 409로 거부하고 메일을 보내지 않음
+export const sendEmailCode = (email: string) => client.post('/auth/send-code', { email })
+
+// 인증번호 확인: 맞으면 서버가 그 이메일을 인증 완료로 기록 (틀림, 만료, 횟수 초과는 오류 응답)
+export const verifyEmailCode = (email: string, code: string) =>
+    client.post('/auth/verify-code', { email, code })
 
 // 로그인: 성공하면 서버가 JWT를 내려줌
 export async function login(data: Credentials): Promise<LoginResponse> {
