@@ -44,6 +44,13 @@ public class UserService {
         }
     }
 
+    // 이메일 사용 가능 여부 확인: 가입 화면의 중복 확인 버튼용 (참고용이며, 실제 중복 방지는 signUp이 최종 판단)
+    @Transactional(readOnly = true)
+    public boolean isEmailAvailable(String rawEmail) {
+        boolean alreadyRegistered = userRepository.existsByEmail(normalizeEmail(rawEmail)); // 이미 가입되어있으면 true
+        return !alreadyRegistered; // 이미 가입돼 있지 않아야 사용할 수 있음
+    }
+
     // 로그인: 인증에 성공하면 JWT 발급
     public String login(String rawEmail, String rawPassword) {
         Authentication authentication = authenticationManager.authenticate(
