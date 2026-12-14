@@ -17,8 +17,19 @@ export interface Me {
     email: string
 }
 
+// 이메일 중복 확인 응답
+export interface CheckEmailResponse {
+    available: boolean // true면 가입에 사용할 수 있는 이메일
+}
+
 // 회원가입
 export const signup = (data: Credentials) => client.post('/auth/signup', data)
+
+// 이메일 중복 확인: 가입 화면의 버튼용 (참고용이며 최종 판단은 가입 요청 때 서버가 함)
+export async function checkEmail(email: string): Promise<CheckEmailResponse> {
+    const res = await client.post<CheckEmailResponse>('/auth/check-email', { email })
+    return res.data
+}
 
 // 로그인: 성공하면 서버가 JWT를 내려줌
 export async function login(data: Credentials): Promise<LoginResponse> {
