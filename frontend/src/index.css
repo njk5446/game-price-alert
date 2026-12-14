@@ -342,7 +342,26 @@ code {
   display: block;
   box-sizing: border-box;
   line-height: 46px;
+  text-align: center;
   text-decoration: none;
+  transition: filter 0.15s;
+}
+
+.auth-link-button:hover {
+  filter: brightness(1.12);
+}
+
+.modal:focus {
+  outline: none;
+}
+
+.modal-close {
+  border-radius: 8px;
+}
+
+.modal-close:hover {
+  background: var(--accent-bg);
+  color: var(--text-h);
 }
 
 /* 완료 화면 제목: 기본 제목(56px)은 두 줄로 꺾이면 줄이 겹쳐서 작게 하고 줄 간격을 줌 */
@@ -547,17 +566,21 @@ nav button {
   left: 8px;
 }
 
-/* 최저가 배지: 표지 아래쪽에 겹쳐 올림 (표지가 어두워도 읽히게 밝은 바탕) */
+/* 최저가 배지: 표지 아래쪽에 겹쳐 올림. 반투명 + 흐림 효과로 표지가 비쳐 보이되 글자는 읽히게 함 */
 .flag-badge {
   position: absolute;
   left: 8px;
   bottom: 8px;
   padding: 2px 7px;
   border-radius: 4px;
-  background: #e9d5ff;
-  color: #2e1065;
+  background: rgba(233, 213, 255, 0.55);
+  color: #fff;
   font-size: 11px;
   font-weight: 600;
+  border: 1px solid rgba(233, 213, 255, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .game-card-info {
@@ -599,12 +622,14 @@ nav button {
 .badge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  background: rgba(124, 58, 237, 0.6);
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.2px;
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.35);
 }
 
 /* 장르 칩: 한 줄로 늘어놓고 좁은 화면에서는 가로로 밀어서 넘겨 봄 */
@@ -665,4 +690,246 @@ nav button {
   color: var(--text-h);
   font: inherit;
   font-size: 14px;
+}
+
+/* 카드 위의 하트 버튼: 표지 오른쪽 위에 올림 (왼쪽 위는 할인율 배지) */
+.game-grid li {
+  position: relative;
+}
+
+.heart {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(14, 15, 20, 0.6);
+  color: transparent; /* 속을 비운 하트: 윤곽선만 보임 */
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.heart svg {
+  color: transparent;
+  stroke: #ff4fa8; /* 형광 분홍 윤곽선: 어두운 표지 위에서도 눈에 띄게 */
+  filter: drop-shadow(0 0 4px rgba(255, 79, 168, 0.6));
+}
+
+.heart:hover {
+  background: rgba(14, 15, 20, 0.85);
+  transform: scale(1.08);
+}
+
+.heart:hover svg {
+  stroke: #ff7cc0;
+}
+
+/* 이미 찜한 게임: 형광 분홍으로 채우고 은은하게 빛나게 함 */
+.heart.on svg {
+  color: #ff2e9a;
+  stroke: #ff2e9a;
+  filter: drop-shadow(0 0 6px rgba(255, 46, 154, 0.85));
+}
+
+.heart.on:hover svg {
+  color: #ff5cb3;
+  stroke: #ff5cb3;
+}
+
+/* 찜 모달 안의 게임 요약 */
+.watch-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.watch-summary img,
+.watch-summary .thumb-empty {
+  width: 48px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.watch-title {
+  margin: 0 0 4px;
+  color: var(--text-h);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.watch-price {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* 찜 완료 화면 */
+.watch-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4px;
+  text-align: center;
+}
+
+.watch-done-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 26px;
+  animation: modal-in 0.25s ease-out;
+}
+
+.watch-done-title {
+  margin: 14px 0 6px;
+  color: var(--text-h);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.watch-done-desc {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.watch-done-desc strong {
+  color: var(--text-h);
+  font-weight: 500;
+}
+
+/* 버튼 두 개를 같은 너비로 나란히 */
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.btn-primary,
+.btn-secondary {
+  flex: 1;
+  box-sizing: border-box;
+  height: 46px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 44px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  border: 1px solid var(--accent-solid);
+  background: var(--accent-solid);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.12);
+}
+
+.btn-secondary {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-h);
+}
+
+.btn-secondary:hover {
+  background: var(--accent-bg);
+}
+
+/* 할인율 배지 색: 구간이 클수록 따뜻하고 진한 색 (30 미만 회색 → 30 하늘 → 50 보라 → 75 이상 분홍) */
+.badge[data-tier='low'] {
+  background: rgba(100, 116, 139, 0.6);
+  border-color: rgba(203, 213, 225, 0.3);
+}
+
+.badge[data-tier='mid'] {
+  background: rgba(14, 165, 233, 0.6);
+  border-color: rgba(186, 230, 253, 0.4);
+}
+
+.badge[data-tier='high'] {
+  background: rgba(124, 58, 237, 0.6);
+  border-color: rgba(196, 181, 253, 0.4);
+}
+
+.badge[data-tier='max'] {
+  background: rgba(236, 72, 153, 0.62);
+  border-color: rgba(251, 207, 232, 0.45);
+}
+
+/* 최저가 배지 색: 새 역대 최저가는 금색, 역대 최저가는 연보라, 스토어 최저가는 청록 */
+.flag-badge[data-flag='N'] {
+  background: rgba(245, 158, 11, 0.6);
+  border-color: rgba(253, 230, 138, 0.5);
+}
+
+.flag-badge[data-flag='H'] {
+  background: rgba(167, 139, 250, 0.55);
+  border-color: rgba(221, 214, 254, 0.4);
+}
+
+.flag-badge[data-flag='S'] {
+  background: rgba(20, 184, 166, 0.55);
+  border-color: rgba(153, 246, 224, 0.4);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.watch-price strong {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+/* 삭제 확인 영역 */
+.delete-confirm p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-h);
+}
+
+.btn-danger-solid {
+  flex: 1;
+  box-sizing: border-box;
+  height: 46px;
+  border: 0;
+  border-radius: 6px;
+  background: #be3a55; /* 쨍한 빨강 대신 채도를 낮춘 붉은색 */
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.btn-danger-solid:hover {
+  filter: brightness(1.1);
+}
+
+.btn-danger-solid:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

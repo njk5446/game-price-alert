@@ -15,3 +15,11 @@ export function formatPrice(price: number | null | undefined): string {
     if (price == null) return '확인 전'
     return `${price.toLocaleString('ko-KR')}원`
 }
+
+// 할인율 구간: 클수록 눈에 띄는 색을 주기 위한 이름 (색은 CSS의 data-tier에서 정함)
+export function discountTier(rate: number): 'low' | 'mid' | 'high' | 'max' {
+    if (rate >= 75) return 'max'
+    if (rate >= 50) return 'high'
+    if (rate >= 30) return 'mid'
+    return 'low'
+}
