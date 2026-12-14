@@ -1,3 +1,4 @@
+import { ErrorState, Loading } from '../components/Status'
 import { useEffect, useState } from 'react'
 import {getMyWatchlist, removeWatch, updateTargetPrice} from '../api/watchlist'
 import type { Watchlist } from '../api/watchlist'
@@ -6,6 +7,7 @@ import { getErrorMessage } from '../api/client'
 export default function WatchlistPage() {
     const [items, setItems] = useState<Watchlist[]>([])
     const [error, setError] = useState('')            // 목록 불러오기 오류
+    const [loading, setLoading] = useState(true)      // 처음 불러오는 중
     const [editingId, setEditingId] = useState<number | null>(null) // 수정 중인 찜
     const [editValue, setEditValue] = useState('')
     const [message, setMessage] = useState('')        // 수정 오류 안내
@@ -16,6 +18,8 @@ export default function WatchlistPage() {
                 setItems(await getMyWatchlist())
             } catch (err) {
                 setError(getErrorMessage(err))
+            } finally {
+                setLoading(false)
             }
         }
         load()
@@ -49,7 +53,8 @@ export default function WatchlistPage() {
         }
     }
 
-    if (error) return <p style={{ color: 'red' }}>{error}</p>
+    if (error) return <ErrorState message={error} />
+    if (loading) return <Loading />
 
     return (
         <div>

@@ -67,9 +67,10 @@ export default function Login() {
                 로그인
             </button>
             {error && <p className="auth-hint error auth-error">{error}</p>}
-            <p className="auth-footer">
-                계정이 없나요? <Link to="/signup">회원가입</Link>
-            </p>
+            <div className="auth-alt">
+                <span>처음이세요?</span>
+                <Link to="/signup" className="auth-alt-link">회원가입</Link>
+            </div>
         </form>
     )
 }

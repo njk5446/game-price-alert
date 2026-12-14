@@ -6,17 +6,18 @@
   --surface: #171922;
   --border: #272a36;
   --code-bg: #1f2230;
-  --accent: #b794f6; /* 글자, 테두리용 밝은 보라 */
-  --accent-solid: #7c3aed; /* 버튼 배경용 진한 보라 (흰 글자가 잘 보이게) */
-  --accent-bg: rgba(183, 148, 246, 0.14);
-  --accent-border: rgba(183, 148, 246, 0.5);
+  --accent: #2dd4bf; /* 글자, 테두리용 형광 청록 */
+  --accent-solid: #2dd4bf; /* 버튼 배경용 청록 (위에 올리는 글자는 --on-accent의 짙은 색이어야 읽힘) */
+  --on-accent: #042f2e; /* 청록 바탕 위에 올리는 글자 색 */
+  --accent-bg: rgba(45, 212, 191, 0.12);
+  --accent-border: rgba(45, 212, 191, 0.5);
   --danger: #f87171;
   --success: #4ade80;
   --shadow:
     rgba(0, 0, 0, 0.5) 0 10px 20px -4px, rgba(0, 0, 0, 0.3) 0 4px 8px -2px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Pretendard Variable', Pretendard, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Pretendard Variable', Pretendard, system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
@@ -182,7 +183,7 @@ code {
   border: 0;
   border-radius: 4px;
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--on-accent);
   font: inherit;
   font-size: 13px;
   white-space: nowrap; /* 버튼 글자가 두 줄로 꺾이지 않게 */
@@ -201,7 +202,7 @@ code {
   border: 0;
   border-radius: 6px;
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--on-accent);
   font: inherit;
   font-size: 16px;
   cursor: pointer;
@@ -215,6 +216,37 @@ code {
 .auth-error {
   margin-top: 10px;
   text-align: center;
+}
+
+/* 로그인과 회원가입 화면 맨 아래: 선으로 구분하고, 반대편 화면으로 가는 링크를 버튼처럼 보이게 함 */
+.auth-alt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.auth-alt-link {
+  display: block;
+  width: 100%;
+  padding: 11px 0;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.auth-alt-link:hover {
+  border-color: var(--accent);
+  background: rgba(45, 212, 191, 0.2);
 }
 
 .auth-footer {
@@ -573,11 +605,11 @@ nav button {
   bottom: 8px;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(233, 213, 255, 0.55);
+  background: rgba(148, 163, 184, 0.5);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
-  border: 1px solid rgba(233, 213, 255, 0.35);
+  border: 1px solid rgba(203, 213, 225, 0.35);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -618,12 +650,12 @@ nav button {
   color: var(--text);
 }
 
-/* 할인율 배지: 테마 색(보라)으로 은은하게 빛나게 해서 눈에는 띄되 튀지 않게 */
+/* 할인율 배지: 테마 색(청록)으로 은은하게 빛나게 해서 눈에는 띄되 튀지 않게 */
 .badge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(124, 58, 237, 0.6);
-  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: rgba(20, 184, 166, 0.55);
+  border: 1px solid rgba(153, 246, 228, 0.4);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: #fff;
@@ -666,11 +698,11 @@ nav button {
   color: var(--text-h);
 }
 
-/* 선택된 칩: 보라색으로 채움 */
+/* 선택된 칩: 청록으로 채움 */
 .chip.active {
   border-color: var(--accent-solid);
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* 제목과 정렬 선택을 한 줄에 */
@@ -838,7 +870,7 @@ nav button {
 .btn-primary {
   border: 1px solid var(--accent-solid);
   background: var(--accent-solid);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn-primary:hover {
@@ -867,8 +899,8 @@ nav button {
 }
 
 .badge[data-tier='high'] {
-  background: rgba(124, 58, 237, 0.6);
-  border-color: rgba(196, 181, 253, 0.4);
+  background: rgba(20, 184, 166, 0.6);
+  border-color: rgba(153, 246, 228, 0.45);
 }
 
 .badge[data-tier='max'] {
@@ -883,13 +915,13 @@ nav button {
 }
 
 .flag-badge[data-flag='H'] {
-  background: rgba(167, 139, 250, 0.55);
-  border-color: rgba(221, 214, 254, 0.4);
+  background: rgba(59, 130, 246, 0.6);
+  border-color: rgba(191, 219, 254, 0.45);
 }
 
 .flag-badge[data-flag='S'] {
-  background: rgba(20, 184, 166, 0.55);
-  border-color: rgba(153, 246, 224, 0.4);
+  background: rgba(99, 102, 241, 0.6);
+  border-color: rgba(199, 210, 254, 0.45);
 }
 
 .btn-primary:disabled,
@@ -1054,4 +1086,427 @@ nav button {
   justify-content: flex-end;
   gap: 12px;
   margin-bottom: 8px;
+}
+
+/* ---- 상태 화면: 불러오는 중, 비어 있음, 오류 ---- */
+.status-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 24px 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 결과 없음, 오류 안내 상자 */
+.status-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 32px auto;
+  padding: 32px 20px;
+  max-width: 420px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--text);
+}
+
+.status-box svg {
+  margin-bottom: 12px;
+  color: var(--accent);
+  opacity: 0.8;
+}
+
+.status-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.status-hint {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.status-box.error {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.06);
+}
+
+.status-box.error .status-title {
+  color: var(--danger);
+}
+
+.status-retry {
+  flex: none;
+  width: auto;
+  margin-top: 16px;
+  padding: 0 24px;
+}
+
+/* 목록 끝: 가운데 글자와 양옆 선 */
+.list-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 28px 0 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.list-end::before,
+.list-end::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* 뼈대 화면: 천천히 빛이 지나가는 회색 블록 */
+.skeleton-card {
+  pointer-events: none;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--code-bg) 25%, rgba(45, 212, 191, 0.09) 50%, var(--code-bg) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-cover {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+}
+
+.skeleton-line {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.skeleton-line.short {
+  width: 55%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* 버튼 안의 작은 돌아가는 원: 글자 색을 따라가게 함 */
+.btn-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border-color: rgba(4, 47, 46, 0.3);
+  border-top-color: var(--on-accent);
+}
+
+/* 검색창 안(돋보기 왼쪽)에서 자동완성을 찾는 중임을 알림 */
+.search-spinner {
+  position: absolute;
+  top: 50%;
+  right: 56px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  pointer-events: none;
+}
+
+/* ---- 게임 상세 ---- */
+.detail-hero {
+  display: flex;
+  gap: 24px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.detail-cover {
+  flex: 0 0 160px;
+  align-self: flex-start;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--code-bg);
+  aspect-ratio: 2 / 3;
+}
+
+.detail-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.page .detail-title {
+  margin: 0 0 12px;
+  font-size: 26px;
+  line-height: 1.3;
+  color: var(--text-h);
+  word-break: keep-all;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 4px;
+  margin-bottom: 14px;
+}
+
+.flag-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.flag-chip[data-flag='N'] { background: rgba(245, 158, 11, 0.6); border-color: rgba(253, 230, 138, 0.5); }
+.flag-chip[data-flag='H'] { background: rgba(59, 130, 246, 0.6); border-color: rgba(191, 219, 254, 0.45); }
+.flag-chip[data-flag='S'] { background: rgba(99, 102, 241, 0.6); border-color: rgba(199, 210, 254, 0.45); }
+
+.detail-price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.detail-price strong {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.detail-price s {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.detail-sub {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.detail-watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.detail-watch:hover {
+  filter: brightness(1.08);
+}
+
+.detail-watch.on {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.detail-info .detail-watch {
+  margin-top: 20px;
+}
+
+.detail-section {
+  margin-top: 32px;
+}
+
+.page .detail-section h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: var(--text-h);
+}
+
+.low-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.low-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.low-label {
+  font-size: 13px;
+}
+
+.low-card strong {
+  font-size: 20px;
+  color: var(--text-h);
+}
+
+.low-card.now {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.low-card.now strong,
+.low-now {
+  color: var(--accent);
+}
+
+.low-now {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 가격 변동 그래프 */
+.range-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.range-tab {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.range-tab.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.chart-box {
+  position: relative;
+  height: 280px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* 가격 이력 표 */
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.history-table th,
+.history-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.history-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.history-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.history-table .num {
+  text-align: right;
+}
+
+.history-table th:nth-child(n + 2) {
+  text-align: right;
+}
+
+.history-table .strong {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.history-more {
+  display: block;
+  width: auto;
+  margin: 12px auto 0;
+  padding: 8px 22px;
+}
+
+@media (max-width: 640px) {
+  .detail-hero {
+    flex-direction: column;
+  }
+
+  .detail-cover {
+    flex-basis: auto;
+    width: 140px;
+  }
+
+  .low-grid {
+    grid-template-columns: 1fr;
+  }
 }

@@ -258,9 +258,10 @@ export default function Signup() {
                 가입하기
             </button>
             {error && <p className="auth-hint error auth-error">{error}</p>}
-            <p className="auth-footer">
-                이미 계정이 있나요? <Link to="/login">로그인</Link>
-            </p>
+            <div className="auth-alt">
+                <span>이미 가입하셨나요?</span>
+                <Link to="/login" className="auth-alt-link">로그인하기</Link>
+            </div>
 
             {modalOpen && (
                 <EmailCodeModal

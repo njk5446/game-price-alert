@@ -7,6 +7,9 @@ import { getErrorMessage } from '../api/client'
 import { formatPrice } from '../format'
 import Modal from './Modal'
 
+// 처리 중인 버튼 안에 넣는 작은 돌아가는 원
+const BusySpinner = () => <span className="spinner btn-spinner" aria-hidden="true" />
+
 // 찜 모달에 보여 줄 게임 정보 (목록 카드의 일부)
 export interface WatchTarget {
     itadId: string
@@ -159,7 +162,7 @@ export default function WatchModal({ game, loggedIn, existing, onChange, onClose
                                     아니요
                                 </button>
                                 <button type="button" className="btn-danger-solid" onClick={handleRemove} disabled={submitting}>
-                                    {submitting ? '삭제 중...' : '삭제하기'}
+                                    {submitting ? <><BusySpinner />삭제 중</> : '삭제하기'}
                                 </button>
                             </div>
                         </div>
@@ -169,13 +172,13 @@ export default function WatchModal({ game, loggedIn, existing, onChange, onClose
                                 찜 삭제
                             </button>
                             <button type="submit" className="btn-primary" disabled={!valid || !changed || submitting}>
-                                {submitting ? '처리 중...' : '목표가 변경'}
+                                {submitting ? <><BusySpinner />처리 중</> : '목표가 변경'}
                             </button>
                         </div>
                     )
                 ) : (
                     <button type="submit" className="auth-submit" disabled={!valid || submitting}>
-                        {submitting ? '찜하는 중...' : '찜하기'}
+                        {submitting ? <><BusySpinner />찜하는 중</> : '찜하기'}
                     </button>
                 )}
             </form>

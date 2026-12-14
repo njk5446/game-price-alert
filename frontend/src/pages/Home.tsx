@@ -8,6 +8,7 @@ import { getMyWatchlist } from '../api/watchlist'
 import type { Watchlist } from '../api/watchlist'
 import { useAuth } from '../auth/AuthContext'
 import GameCard from '../components/GameCard'
+import { EmptyState, ErrorState, GameCardSkeletons, Loading } from '../components/Status'
 import WatchModal from '../components/WatchModal'
 import { GENRES, SORTS } from '../genres'
 
@@ -41,6 +42,7 @@ export default function Home() {
     const [typed, setTyped] = useState<string | null>(null)         // 사용자가 직접 입력 중인 값 (null이면 주소의 검색어를 보여 줌)
     const inputValue = typed ?? keyword ?? ''
     const [suggestions, setSuggestions] = useState<GameSearchResult[]>([]) // 자동완성 결과
+    const [suggesting, setSuggesting] = useState(false)           // 자동완성을 불러오는 중
     const [suggestionsOpen, setSuggestionsOpen] = useState(false)   // 자동완성을 펼칠지 (바깥을 누르거나 Esc로 닫음, 검색어는 지우지 않음)
     const [searchError, setSearchError] = useState('')
     const bottomRef = useRef<HTMLDivElement>(null) // 목록 맨 아래 감지용
@@ -82,7 +84,7 @@ export default function Home() {
 
     // 다음 페이지 불러오기
     const loadMore = async () => {
-        if (loading || !current.hasMore) return
+        if (loading || error || !current.hasMore) return // 오류가 난 뒤에는 "다시 시도"를 누를 때까지 멈춤 (안 그러면 실패한 요청을 계속 되풀이함)
         const requested = queryKey
         setLoading(true)
         try {
@@ -121,11 +123,14 @@ export default function Home() {
 
         let cancelled = false
         const timer = setTimeout(async () => {
+            setSuggesting(true)
             try {
                 const result = await searchGames(word)
                 if (!cancelled) setSuggestions(result)
             } catch {
                 if (!cancelled) setSuggestions([])
+            } finally {
+                if (!cancelled) setSuggesting(false)
             }
         }, 300)
 
@@ -185,11 +190,11 @@ export default function Home() {
     }
 
     const title = keyword != null ? `‘${keyword}’ 검색 결과` : onSale ? '할인 중인 게임' : '전체 게임'
-    const emptyText = keyword != null
+    const empty = keyword != null
         ? (onSale
-            ? '할인 중인 게임이 없어요. “할인 중만 보기”를 끄면 할인하지 않는 게임도 볼 수 있어요.'
-            : `‘${keyword}’에 해당하는 게임을 찾지 못했어요. 영어 제목으로 검색해 보세요.`)
-        : '조건에 맞는 게임이 없습니다.'
+            ? { title: '할인 중인 게임이 없어요', hint: '“할인 중인 게임만”을 끄면 할인하지 않는 게임도 볼 수 있어요.' }
+            : { title: `‘${keyword}’ 결과가 없어요`, hint: '영어 제목으로 검색하거나 철자를 확인해 보세요.' })
+        : { title: '조건에 맞는 게임이 없어요', hint: '장르나 정렬 조건을 바꿔 보세요.' }
 
     return (
         <div className="page">
@@ -206,6 +211,7 @@ export default function Home() {
                             onChange={(e) => handleKeywordChange(e.target.value)}
                             onFocus={() => setSuggestionsOpen(true)}
                         />
+                        {suggesting && <span className="spinner search-spinner" role="status" aria-label="검색어 찾는 중" />}
                         <button type="submit" className="search-button" aria-label="검색">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                                 <circle cx="11" cy="11" r="7" />
@@ -270,18 +276,21 @@ export default function Home() {
                 </label>
             </div>
 
-            {error && <p className="auth-hint error list-status">{error}</p>}
-            <ul className="game-grid">
-                {current.games.map((game) => (
-                    <GameCard key={game.itadId} game={game} watched={isWatched(game.itadId)} onHeart={setWatchTarget} />
-                ))}
-            </ul>
+            {current.games.length === 0 && loading && <GameCardSkeletons />}
+            {current.games.length > 0 && (
+                <ul className="game-grid">
+                    {current.games.map((game) => (
+                        <GameCard key={game.itadId} game={game} watched={isWatched(game.itadId)} onHeart={setWatchTarget} />
+                    ))}
+                </ul>
+            )}
             <div ref={bottomRef} style={{ height: 1 }} />
-            {loading && <p className="list-status">불러오는 중...</p>}
+            {current.games.length > 0 && loading && <Loading label="더 불러오는 중" />}
+            {error && <ErrorState message={error} onRetry={() => setError('')} />}
             {!current.hasMore && !loading && !error && (
-                <p className="list-status">
-                    {current.games.length === 0 ? emptyText : '모든 게임을 확인했어요'}
-                </p>
+                current.games.length === 0
+                    ? <EmptyState title={empty.title} hint={empty.hint} />
+                    : <p className="list-end"><span>모든 게임을 확인했어요</span></p>
             )}
 
             {watchTarget && (
