@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mail.MailException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
@@ -117,6 +118,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)  // 409
                 .body(new ErrorResponse(e.getMessage()));
+    }
+
+    // 같은 요청을 너무 자주 보냄 (인증번호 재요청 간격 등)
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyRequestsException(TooManyRequestsException e) {
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)  // 429
+                .body(new ErrorResponse(e.getMessage()));
+    }
+
+    // 메일 서버 연결 실패, 발송 거부 등: 우리 서버 문제가 아니라 메일 서비스 쪽 문제이므로 502
+    @ExceptionHandler(MailException.class)
+    public ResponseEntity<ErrorResponse> handleMailException(MailException e) {
+        log.error("메일 발송 실패", e);
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)  // 502
+                .body(new ErrorResponse("메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."));
     }
 
     // 외부 서비스(ITAD) 호출 실패: 5xx, 연결 실패, 타임아웃, 호출 한도 초과 등 - 우리 서버 문제가 아니라 상대 서버 문제이므로 502

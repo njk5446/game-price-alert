@@ -1,11 +1,14 @@
 package com.dymun.pricealert.user;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
+@NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA가 필요로 하는 기본 생성자
 public class User {
 
     @Id
@@ -20,9 +23,6 @@ public class User {
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
-
-    // 기본 생성자 (JPA가 필요로 함)
-    protected User() {}
 
     public User(String email, String password) {
         this.email = email;

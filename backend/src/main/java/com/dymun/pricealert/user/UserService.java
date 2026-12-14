@@ -12,8 +12,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
-
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -68,8 +66,8 @@ public class UserService {
         return MeResponse.from(user);
     }
 
-    // 이메일은 앞뒤 공백을 지우고 소문자로 통일해서 저장/조회: A@x.com과 a@x.com이 다른 계정으로 가입되는 것을 막음
+    // 정리 규칙은 이메일 인증과 공유하므로 EmailNormalizer에 있음
     private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
+        return EmailNormalizer.normalize(email);
     }
 }
