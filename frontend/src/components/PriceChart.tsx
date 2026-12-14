@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Line } from 'react-chartjs-2'
 import {
     Chart as ChartJS,
-    CategoryScale,
     LinearScale,
     PointElement,
     LineElement,
@@ -14,7 +13,7 @@ import type { PriceHistoryItem } from '../api/games'
 import { formatDate, formatPrice } from '../format'
 
 // chart.js는 쓸 부품을 먼저 등록해야 함
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip)
+ChartJS.register(LinearScale, PointElement, LineElement, Filler, Tooltip)
 
 interface Props {
     history: PriceHistoryItem[]
@@ -51,21 +50,33 @@ export default function PriceChart({ history, targetPrice = null }: Props) {
     const points = all.slice(startIndex)
 
     // 가장 낮았던 지점(보이는 기간 안)을 금색 큰 점으로 표시
+    // 같은 최저가가 여러 번 있으면 가장 최근 한 곳에만 찍음 (전부 찍으면 점이 줄줄이 늘어서 지저분함)
     const minPrice = Math.min(...points.map((item) => item.price as number))
-    const isMin = (item: PriceHistoryItem) => item.price === minPrice
+    const minIndex = points.map((item) => item.price).lastIndexOf(minPrice)
+
+    // 가로축을 "기록 순서"가 아닌 실제 시간으로 둠: 같은 가격이 오래 유지된 기간이 그만큼 길게 보임
+    // 계단형으로 그림: 가격은 바뀌는 순간에만 변하고 그 사이에는 그대로이므로, 점과 점을 비스듬히 잇지 않음
+    // 마지막 가격은 오늘까지 이어진 것이라 오늘 위치에 점을 하나 더 둠
+    // 기간 시작 전에 바뀐 가격(함께 남긴 직전 가격)은 기간 시작 위치에서부터 그림
+    const clampStart = (t: number) => (days == null ? t : Math.max(t, since))
+    const xy = points.map((item) => ({ x: clampStart(new Date(item.changedAt).getTime()), y: item.price as number }))
+    const last = xy[xy.length - 1]
+    if (last.x < now) xy.push({ x: now, y: last.y })
+    const startX = xy[0].x
 
     const data = {
-        labels: points.map((item) => formatDate(item.changedAt)),
         datasets: [
             {
                 label: '판매가',
-                data: points.map((item) => item.price),
+                clip: false as const, // 그래프 영역 가장자리의 점이 잘리지 않게 함
+                data: xy,
+                stepped: 'before' as const, // chart.js에서 'before'는 "다음 점 직전에 꺾임"이라 이전 가격이 다음 변경 시점까지 이어짐 (이름과 달리 이쪽이 맞음)
                 borderColor: TEAL,
                 borderWidth: 2,
-                pointRadius: points.map((item) => (isMin(item) ? 6 : points.length > 40 ? 0 : 3)),
-                pointHoverRadius: 6,
-                pointBackgroundColor: points.map((item) => (isMin(item) ? GOLD : TEAL)),
-                pointBorderColor: points.map((item) => (isMin(item) ? GOLD : TEAL)),
+                pointRadius: xy.map((_, idx) => (idx === minIndex ? 6 : 0)),
+                pointHoverRadius: 5,
+                pointBackgroundColor: xy.map((_, idx) => (idx === minIndex ? GOLD : TEAL)),
+                pointBorderColor: xy.map((_, idx) => (idx === minIndex ? GOLD : TEAL)),
                 fill: true,
                 backgroundColor: (ctx: ScriptableContext<'line'>) => {
                     const { ctx: c, chartArea } = ctx.chart
@@ -81,7 +92,7 @@ export default function PriceChart({ history, targetPrice = null }: Props) {
                 ? [
                       {
                           label: '내 목표가',
-                          data: points.map(() => targetPrice),
+                          data: [{ x: startX, y: targetPrice }, { x: now, y: targetPrice }],
                           borderColor: PINK,
                           borderWidth: 1.5,
                           borderDash: [6, 5],
@@ -114,7 +125,9 @@ export default function PriceChart({ history, targetPrice = null }: Props) {
                     data={data}
                     options={{
                         maintainAspectRatio: false,
-                        interaction: { mode: 'index', intersect: false },
+                        // 그래프 가장자리에 걸린 점(오늘 위치의 금색 점 등)이 반쯤 잘리지 않게 바깥에 여백을 둠
+                        layout: { padding: { top: 8, right: 10, left: 4 } },
+                        interaction: { mode: 'nearest', axis: 'x', intersect: false },
                         plugins: {
                             tooltip: {
                                 displayColors: false,
@@ -124,11 +137,21 @@ export default function PriceChart({ history, targetPrice = null }: Props) {
                                 titleColor: '#9ca3af',
                                 bodyColor: '#f3f4f6',
                                 padding: 10,
-                                callbacks: { label: (item) => formatPrice(item.parsed.y) },
+                                filter: (item) => item.datasetIndex === 0, // 목표가 점선은 설명에 이미 있어서 툴팁에서 뺌
+                                callbacks: {
+                                    title: (items) => formatDate(new Date(items[0].parsed.x as number).toISOString()),
+                                    label: (item) => formatPrice(item.parsed.y),
+                                },
                             },
                         },
                         scales: {
-                            x: { grid: { display: false }, ticks: { color: '#6b7280', maxTicksLimit: 6, maxRotation: 0 } },
+                            x: {
+                                type: 'linear',
+                                min: startX,
+                                max: now,
+                                grid: { display: false },
+                                ticks: { color: '#6b7280', maxTicksLimit: 6, maxRotation: 0, callback: (v) => formatDate(new Date(Number(v)).toISOString()) },
+                            },
                             y: {
                                 grid: { color: 'rgba(255,255,255,0.05)' },
                                 border: { display: false },

@@ -65,20 +65,37 @@ export default function GameDetail() {
     const latest = [...game.priceHistory].sort((a, b) => new Date(b.changedAt).getTime() - new Date(a.changedAt).getTime())
     const regular = latest.find((item) => item.regularPrice != null)?.regularPrice ?? null
 
-    // 현재가가 해당 기간 최저가와 같거나 낮으면 강조
-    const isLow = (value: number | null | undefined) => game.currentPrice != null && value != null && game.currentPrice <= value
+    // 최저가 기록: 스팀 가격 이력에서 직접 계산함
+    // ITAD가 주는 역대 최저가(historyLow)는 환율 환산 등으로 스팀 이력에 없는 값일 수 있어서(예: 스팀 최저가 8,250원인데 8,066원), 그대로 쓰면 "지금이 이미 스팀 최저가"인데도 "더 비싸요"로 보이고 날짜도 찾을 수 없음
+    // 이력이 비어 있을 때만 ITAD 값으로 대신함. 값이 같은 기록이 여러 번이면 가장 최근 시점을 날짜로 씀 (그래프의 금색 점과 같은 기준)
+    const priced = latest.filter((item) => item.price != null) // 최신순
+    const lowestOf = (items: typeof priced) => {
+        if (items.length === 0) return null
+        const min = Math.min(...items.map((item) => item.price as number))
+        return { value: min, date: items.find((item) => item.price === min)?.changedAt ?? null }
+    }
+    // 기간 안의 최저가: 기간 안의 기록과, 기간 시작 전부터 그때까지 이어진 직전 가격을 함께 봄
+    const lowestSince = (days: number) => {
+        const start = now - days * 86_400_000
+        const inRange = priced.filter((item) => new Date(item.changedAt).getTime() >= start)
+        const before = priced.find((item) => new Date(item.changedAt).getTime() < start)
+        return lowestOf(before ? [...inRange, before] : inRange)
+    }
+    const lowAll = lowestOf(priced) ?? (low?.all != null ? { value: low.all, date: null } : null)
+    const lowYear = lowestSince(365) ?? (low?.year1 != null ? { value: low.year1, date: null } : null)
+    const lowMonths3 = lowestSince(90) ?? (low?.month3 != null ? { value: low.month3, date: null } : null)
 
-    const lows = [
-        { label: '전체 기간', value: low?.all },
-        { label: '1년', value: low?.year1 },
-        { label: '3개월', value: low?.month3 },
-    ]
+    const lows: { label: string; value: number; date: string | null }[] = []
+    if (lowAll) lows.push({ label: '역대 최저가', ...lowAll })
+    // 세 기간을 항상 같은 모양으로 보여 줌 (값이 같아도 숨기지 않음: 있을 때와 없을 때의 모양이 달라 헷갈리는 것을 피함)
+    if (lowYear) lows.push({ label: '최근 1년 최저가', ...lowYear })
+    if (lowMonths3) lows.push({ label: '최근 3개월 최저가', ...lowMonths3 })
 
     const rows = showAll ? latest : latest.slice(0, HISTORY_PREVIEW)
 
     // 구매 판단 한 줄: 지금 가격이 역대 최저가와 얼마나 차이 나는지
     const cur = game.currentPrice
-    const lowest = low?.all ?? null
+    const lowest = lowAll?.value ?? null
     let verdict: { text: string; best: boolean } | null = null
     if (cur != null && lowest != null) {
         verdict = cur <= lowest
@@ -136,18 +153,22 @@ export default function GameDetail() {
                 </div>
             </section>
 
-            <section className="detail-section">
-                <h2>역대 최저가</h2>
-                <div className="low-grid">
-                    {lows.map((item) => (
-                        <div key={item.label} className={`low-card${isLow(item.value) ? ' now' : ''}`}>
-                            <span className="low-label">{item.label}</span>
-                            <strong>{item.value != null ? formatPrice(item.value) : '-'}</strong>
-                            {isLow(item.value) && <span className="low-now">지금이 최저가</span>}
-                        </div>
-                    ))}
-                </div>
-            </section>
+            {lows.length > 0 && (
+                <section className="detail-section">
+                    <h2>최저가 기록</h2>
+                    <div className="low-grid">
+                        {lows.map((item) => (
+                            <div key={item.label} className="low-card">
+                                <div className="low-main">
+                                    <span className="low-label">{item.label}</span>
+                                    <strong>{formatPrice(item.value)}</strong>
+                                </div>
+                                {item.date && <span className="low-date">({formatDate(item.date)})</span>}
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
 
             {/* 그래프와 이력 표를 나란히: 넓은 화면에서는 두 칸, 좁으면 위아래로 쌓임 */}
             <div className="detail-split">
@@ -185,8 +206,11 @@ export default function GameDetail() {
                             </tbody>
                         </table>
                         {latest.length > HISTORY_PREVIEW && (
-                            <button type="button" className="btn-secondary history-more" onClick={() => setShowAll((v) => !v)}>
+                            <button type="button" className={`history-more${showAll ? ' open' : ''}`} onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
                                 {showAll ? '접기' : `전체 ${latest.length}건 보기`}
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6" />
+                                </svg>
                             </button>
                         )}
                     </section>

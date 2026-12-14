@@ -1761,12 +1761,19 @@ code {
 /* 한 줄짜리 작은 칩: 기간 + 가격 (현재가가 그 기간 최저가면 청록으로 강조) */
 .low-card {
   display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* 윗줄: 이름과 가격 (날짜는 아래 줄로 내려서 읽기 쉽게) */
+.low-main {
+  display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 7px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
 }
 
 .low-label {
@@ -1778,14 +1785,9 @@ code {
   color: var(--text-h);
 }
 
-.low-card.now {
-  border-color: var(--accent-border);
-  background: var(--accent-bg);
-}
-
-.low-card.now strong,
-.low-now {
-  color: var(--accent);
+.low-date {
+  font-size: 12px;
+  color: var(--text);
 }
 
 .low-now {
@@ -1870,11 +1872,37 @@ code {
   font-weight: 600;
 }
 
+/* 표 아래에 붙은 펼치기 줄: 표의 일부처럼 보이게 가로로 꽉 채우고 글자는 청록, 화살표는 펼치면 뒤집힘 */
 .history-more {
-  display: block;
-  width: auto;
-  margin: 12px auto 0;
-  padding: 8px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.history-more:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.history-more svg {
+  transition: transform 0.2s;
+}
+
+.history-more.open svg {
+  transform: rotate(180deg);
 }
 
 @media (max-width: 640px) {
