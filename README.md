@@ -169,9 +169,8 @@ http://localhost:8080/swagger-ui.html
 | POST | `/api/auth/signup` | 회원가입 (이메일 인증을 마친 뒤 10분 안에 가능) | 불필요 |
 | POST | `/api/auth/login` | 로그인 (JWT 액세스 토큰 발급) | 불필요 |
 | GET | `/api/users/me` | 내 정보 조회 (로그인 상태 확인) | 필요 |
-| GET | `/api/games/search?title=` | 제목으로 게임 검색 | 불필요 |
 | GET | `/api/games/{itadId}/detail` | 현재가, 역대 최저가, 가격 이력 | 불필요 |
-| GET | `/api/games/deals?offset=&limit=` | 할인 중인 게임 목록 | 불필요 |
+| GET | `/api/games/deals?offset=&limit=&sort=&tag=&keyword=&onSale=` | 게임 목록 (정렬 인기/최신/할인율/가격, 장르, 제목 검색, 할인 중만 보기) | 불필요 |
 | GET | `/api/watchlist` | 내 찜 목록 | 필요 |
 | POST | `/api/watchlist` | 찜하기 (`itadId`, `targetPrice`) | 필요 |
 | PUT | `/api/watchlist/{watchlistId}` | 목표가 수정 | 필요 |

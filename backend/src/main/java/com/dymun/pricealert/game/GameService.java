@@ -4,7 +4,6 @@ import com.dymun.pricealert.external.itad.ItadClient;
 import com.dymun.pricealert.external.itad.dto.ItadGameInfoResponse;
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
-import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import com.dymun.pricealert.global.config.CacheConfig;
 import com.dymun.pricealert.global.exception.BadRequestException;
@@ -67,26 +66,6 @@ public class GameService {
         }
     }
 
-
-    // 게임 검색 (자동완성): ITAD search 결과 중 game 타입만 반환 (dlc, package 등 제외)
-    public List<GameSearchResponse> search(String title) {
-        List<GameSearchResponse> games = new ArrayList<>();
-        for (ItadSearchResponse result : searchGames(title)) {
-            games.add(GameSearchResponse.from(result));
-        }
-        return games;
-    }
-
-    // ITAD 검색 결과 중 game 타입만 (dlc, package 등 제외)
-    private List<ItadSearchResponse> searchGames(String title) {
-        List<ItadSearchResponse> games = new ArrayList<>();
-        for (ItadSearchResponse result : itadClient.search(title)) {
-            if ("game".equals(result.getType())) {
-                games.add(result);
-            }
-        }
-        return games;
-    }
 
     // 게임 목록 조회: type이 game인 것만 걸러서 반환
     // sort: "discount"(할인율 높은 순) 또는 "price"(낮은 가격 순), null이면 기본 정렬 / tag: 장르 태그, null이면 전체

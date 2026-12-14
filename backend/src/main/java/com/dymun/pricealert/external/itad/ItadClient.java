@@ -2,7 +2,6 @@ package com.dymun.pricealert.external.itad;
 
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
-import com.dymun.pricealert.external.itad.dto.ItadSearchResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import com.dymun.pricealert.external.itad.dto.ItadGameInfoResponse;
 import org.springframework.core.ParameterizedTypeReference;
@@ -51,18 +50,6 @@ public class ItadClient {
         } catch (HttpClientErrorException.NotFound e) {
             return Optional.empty();
         }
-    }
-
-    // 게임 제목으로 검색 (자동완성, 영어만 지원, 부분 검색 가능)
-    public List<ItadSearchResponse> search(String title) {
-        return restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/games/search/v1")
-                        .queryParam("title", title)
-                        .build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<ItadSearchResponse>>() {});
-
     }
 
     /*

@@ -5,28 +5,18 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
-@Tag(name="Game", description = "게임 검색/조회 API")
+@Tag(name="Game", description = "게임 조회 API")
 @RestController
 @RequestMapping("/api/games")
 @RequiredArgsConstructor
 public class GameController {
 
     private final GameService gameService;
-
-    // 게임 검색 (자동완성): 제목으로 ITAD 검색, game 타입만 반환
-    @Operation(summary = "게임 검색", description = "제목으로 게임을 검색 (자동완성)")
-    @GetMapping("/search")
-    public List<GameSearchResponse> search(@RequestParam @NotBlank(message = "검색어를 입력해 주세요")
-                                                  @Size(max = 100, message = "검색어는 100자 이하여야 합니다") String title) {
-        return gameService.search(title);
-    }
 
     @Operation(summary = "게임 상세조회", description = "현재가, 역대 최저가, 가격 추이를 조회")
     @GetMapping("/{itadId}/detail")
