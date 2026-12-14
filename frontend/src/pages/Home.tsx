@@ -4,6 +4,7 @@ import { getDeals, searchGames } from '../api/games'
 import type { GameListItem, GameSearchResult } from '../api/games'
 import { getErrorMessage } from '../api/client'
 import { flagLabel, formatPrice } from '../format'
+import { GENRES, SORTS } from '../genres'
 
 export default function Home() {
     const [games, setGames] = useState<GameListItem[]>([])
@@ -13,21 +14,39 @@ export default function Home() {
     const [nextOffset, setNextOffset] = useState(0) // 다음에 요청할 위치
     const [hasMore, setHasMore] = useState(true) // 더 있는지
     const [loading, setLoading] = useState(false) // 불러오는 중
+    const [tag, setTag] = useState<string | null>(null) // 선택한 장르 (null은 전체)
+    const [sort, setSort] = useState('') // 선택한 정렬 ('' 은 기본)
     const bottomRef = useRef<HTMLDivElement>(null) // 목록 맨 아래 감지용
+    // 지금 선택된 장르와 정렬: 응답이 돌아왔을 때 그 사이에 필터가 바뀌었는지 확인하는 데 씀
+    const filterKey = useRef('|')
+
+    // 장르나 정렬을 바꾸면 목록을 처음부터 다시 불러옴
+    const changeFilter = (nextTag: string | null, nextSort: string) => {
+        filterKey.current = `${nextTag ?? ''}|${nextSort}`
+        setTag(nextTag)
+        setSort(nextSort)
+        setGames([])
+        setNextOffset(0)
+        setHasMore(true)
+        setLoading(false)
+        setError('')
+    }
 
     // 다음 페이지 불러오기
     const loadMore = async () => {
         if (loading || !hasMore) return
+        const requested = filterKey.current
         setLoading(true)
         try {
-            const data = await getDeals(nextOffset)
+            const data = await getDeals(nextOffset, 20, tag, sort)
+            if (requested !== filterKey.current) return // 기다리는 동안 필터가 바뀌었으면 이전 결과는 버림
             setGames(games.concat(data.games))
             setNextOffset(data.nextOffset)
             setHasMore(data.hasMore)
         } catch (err) {
-            setError(getErrorMessage(err))
+            if (requested === filterKey.current) setError(getErrorMessage(err))
         } finally {
-            setLoading(false)
+            if (requested === filterKey.current) setLoading(false)
         }
     }
 
@@ -65,8 +84,6 @@ export default function Home() {
         }
     }, [keyword])
 
-    if (error) return <p style={{ color: 'red' }}>{error}</p>
-
     const showSuggestions = keyword.trim().length >= 2 && suggestions.length > 0
 
     return (
@@ -93,7 +110,36 @@ export default function Home() {
                 )}
             </div>
 
-            <h1>할인 중인 게임</h1>
+            {/* 장르 칩: 하나만 선택. 누르면 그 장르의 할인 게임만 처음부터 다시 불러옴 */}
+            <div className="chips" role="group" aria-label="장르">
+                {GENRES.map((genre) => (
+                    <button
+                        key={genre.label}
+                        type="button"
+                        className={`chip${genre.tag === tag ? ' active' : ''}`}
+                        aria-pressed={genre.tag === tag}
+                        onClick={() => changeFilter(genre.tag, sort)}
+                    >
+                        {genre.label}
+                    </button>
+                ))}
+            </div>
+
+            <div className="list-head">
+                <h1>할인 중인 게임</h1>
+                <select
+                    className="sort-select"
+                    aria-label="정렬"
+                    value={sort}
+                    onChange={(e) => changeFilter(tag, e.target.value)}
+                >
+                    {SORTS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                </select>
+            </div>
+
+            {error && <p className="auth-hint error list-status">{error}</p>}
             <ul className="game-grid">
                 {games.map((game) => (
                     <li key={game.itadId}>
@@ -123,7 +169,11 @@ export default function Home() {
             </ul>
             <div ref={bottomRef} style={{ height: 1 }} />
             {loading && <p className="list-status">불러오는 중...</p>}
-            {!hasMore && <p className="list-status">마지막입니다.</p>}
+            {!hasMore && !loading && !error && (
+                <p className="list-status">
+                    {games.length === 0 ? '조건에 맞는 할인 게임이 없습니다.' : '마지막입니다.'}
+                </p>
+            )}
         </div>
     )
 }

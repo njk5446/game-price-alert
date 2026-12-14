@@ -606,3 +606,63 @@ nav button {
   letter-spacing: 0.2px;
   box-shadow: 0 0 10px rgba(139, 92, 246, 0.35);
 }
+
+/* 장르 칩: 한 줄로 늘어놓고 좁은 화면에서는 가로로 밀어서 넘겨 봄 */
+.chips {
+  display: flex;
+  gap: 8px;
+  margin: 14px -16px 0; /* 화면 가장자리까지 밀리게 해서 잘린 칩이 더 있다는 걸 알 수 있게 함 */
+  padding: 0 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.chip:hover {
+  border-color: var(--accent-border);
+  color: var(--text-h);
+}
+
+/* 선택된 칩: 보라색으로 채움 */
+.chip.active {
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+  color: #fff;
+}
+
+/* 제목과 정렬 선택을 한 줄에 */
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sort-select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 14px;
+}

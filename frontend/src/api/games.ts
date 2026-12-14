@@ -63,7 +63,15 @@ export const searchGames = async (title: string): Promise<GameSearchResult[]> =>
   return res.data
 }
 
-export const getDeals = async (offset = 0, limit = 20): Promise<GameList> => {
-  const res = await client.get<GameList>('/games/deals', { params: { offset, limit } })
+// 할인 목록 조회: tag(장르)와 sort(discount, price)는 없으면 서버가 전체, 기본 정렬로 처리
+export const getDeals = async (
+  offset = 0,
+  limit = 20,
+  tag?: string | null,
+  sort?: string,
+): Promise<GameList> => {
+  const res = await client.get<GameList>('/games/deals', {
+    params: { offset, limit, tag: tag || undefined, sort: sort || undefined }, // 빈 값은 요청에 싣지 않음
+  })
   return res.data
 }
