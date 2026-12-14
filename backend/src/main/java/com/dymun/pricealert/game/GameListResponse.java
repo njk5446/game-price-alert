@@ -23,6 +23,7 @@ public class GameListResponse {
         private final String title; // 게임 제목
         private final String boxart; // 카드용 이미지
         private final Integer currentPrice; // 할인 적용된 현재 가격
+        private final Integer regularPrice; // 할인 전 정가 (화면에서 줄을 그어 현재가와 비교해 보여 줌)
         private final Integer discountRate; // 할인율(%)
         private final String flag; // 할인 배지 - N/H/S (없으면 null)
 
@@ -32,10 +33,12 @@ public class GameListResponse {
 
             ItadDealsResponse.Deal deal = result.getDeal();
             Integer currentPrice = null;
+            Integer regularPrice = null;
             Integer discountRate = null;
             String flag = null;
             if (deal != null) {
                 currentPrice = deal.getPrice() != null ? deal.getPrice().getAmountInt() : null;
+                regularPrice = deal.getRegular() != null ? deal.getRegular().getAmountInt() : null;
                 discountRate = deal.getCut();
                 flag = deal.getFlag();
             }
@@ -45,6 +48,7 @@ public class GameListResponse {
                     result.getTitle(),
                     boxart,
                     currentPrice,
+                    regularPrice,
                     discountRate,
                     flag
             );
