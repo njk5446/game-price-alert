@@ -44,8 +44,8 @@ export default function Home() {
 
     const [typed, setTyped] = useState<string | null>(null)         // 사용자가 직접 입력 중인 값 (null이면 주소의 검색어를 보여 줌)
     const inputValue = typed ?? keyword ?? ''
-    const [suggestions, setSuggestions] = useState<GameListItem[]>([]) // 자동완성 결과 (가격까지 담긴 목록 항목)
-    const [suggesting, setSuggesting] = useState(false)           // 자동완성을 불러오는 중
+    // 자동완성 결과 (가격까지 담긴 목록 항목): 어떤 검색어의 결과인지(word)를 함께 두어, 지금 입력과 다르면 "찾는 중"으로 판단함
+    const [suggestions, setSuggestions] = useState<{ word: string; games: GameListItem[] }>({ word: '', games: [] })
     const [suggestionsOpen, setSuggestionsOpen] = useState(false)   // 자동완성을 펼칠지 (바깥을 누르거나 Esc로 닫음, 검색어는 지우지 않음)
     const [searchError, setSearchError] = useState('')
     const bottomRef = useRef<HTMLDivElement>(null) // 목록 맨 아래 감지용
@@ -126,15 +126,12 @@ export default function Home() {
 
         let cancelled = false
         const timer = setTimeout(async () => {
-            setSuggesting(true)
             try {
                 // 목록 검색과 같은 API로 가격까지 한 번에 받음 (인기순으로 8개, 할인하지 않는 게임도 포함)
                 const result = await getDeals(0, AUTOCOMPLETE_COUNT, { keyword: word, sort: 'popular', onSale: false })
-                if (!cancelled) setSuggestions(result.games)
+                if (!cancelled) setSuggestions({ word, games: result.games })
             } catch {
-                if (!cancelled) setSuggestions([])
-            } finally {
-                if (!cancelled) setSuggesting(false)
+                if (!cancelled) setSuggestions({ word, games: [] })
             }
         }, 300)
 
@@ -155,7 +152,11 @@ export default function Home() {
         return () => document.removeEventListener('pointerdown', onPointerDown)
     }, [])
 
-    const showSuggestions = suggestionsOpen && inputValue.trim().length >= 2 && suggestions.length > 0
+    // 찾는 중: 2자 이상 입력했고 아직 그 검색어의 결과가 오지 않음 (입력 직후 0.3초 대기 시간도 포함)
+    const typedWord = inputValue.trim()
+    const suggesting = typedWord.length >= 2 && suggestions.word !== typedWord
+    // 결과도 없고 찾는 중도 아니면(검색 결과 0건) 열지 않음. 이전 검색어의 결과가 남아 있으면 그대로 두고 흐리게 보여 줌
+    const showSuggestions = suggestionsOpen && typedWord.length >= 2 && (suggesting || suggestions.games.length > 0)
 
     // 엔터나 검색 버튼: 제목에 걸린 모든 게임을 목록으로 보여 줌 (이미 고른 장르, 정렬, 할인 중만 보기는 그대로 두고 검색어만 바꿈)
     const submitSearch = (e: FormEvent) => {
@@ -214,7 +215,6 @@ export default function Home() {
                             onChange={(e) => handleKeywordChange(e.target.value)}
                             onFocus={() => setSuggestionsOpen(true)}
                         />
-                        {suggesting && <span className="spinner search-spinner" role="status" aria-label="검색어 찾는 중" />}
                         <button type="submit" className="search-button" aria-label="검색">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                                 <circle cx="11" cy="11" r="7" />
@@ -224,8 +224,15 @@ export default function Home() {
                     </div>
                 </form>
                 {showSuggestions && (
-                    <ul className="suggestions">
-                        {suggestions.map((game) => (
+                    <ul className={`suggestions${suggesting ? ' loading' : ''}`} aria-busy={suggesting}>
+                        {suggesting && suggestions.games.length === 0 && Array.from({ length: 4 }, (_, i) => (
+                            <li key={`sk${i}`} className="suggestion-skeleton" aria-hidden="true">
+                                <span className="skeleton sk-thumb" />
+                                <span className="skeleton skeleton-line sk-title" />
+                                <span className="skeleton skeleton-line sk-price" />
+                            </li>
+                        ))}
+                        {suggestions.games.map((game) => (
                             <li key={game.itadId}>
                                 <Link to={`/games/${game.itadId}`}>
                                     {game.boxart ? <img src={game.boxart} alt="" /> : <span className="thumb-empty" />}

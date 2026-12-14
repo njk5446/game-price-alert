@@ -1550,15 +1550,38 @@ code {
   border-top-color: var(--on-accent);
 }
 
-/* 검색창 안(돋보기 왼쪽)에서 자동완성을 찾는 중임을 알림 */
-.search-spinner {
-  position: absolute;
-  top: 50%;
-  right: 56px;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
+/* 자동완성을 찾는 중: 첫 검색이면 뼈대 줄, 이전 결과가 있으면 흐리게 */
+.suggestions.loading:has(.suggestion-skeleton) {
   pointer-events: none;
+}
+
+.suggestions.loading > li:not(.suggestion-skeleton) {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+.suggestion-skeleton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px;
+}
+
+.suggestion-skeleton .sk-thumb {
+  width: 32px;
+  height: 44px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.suggestion-skeleton .sk-title {
+  flex: 1;
+}
+
+.suggestion-skeleton .sk-price {
+  width: 64px;
+  flex: none;
 }
 
 /* ---- 게임 상세 ---- */
