@@ -555,20 +555,45 @@ code {
 
 /* 좁은 화면(모바일): 로고 글자와 이메일은 숨기고 아이콘 위주로 */
 @media (max-width: 600px) {
+  /* 좌우 메뉴는 아이콘만, 로고는 작게, 글자는 줄바꿈 없이 한 줄로 */
   .topnav {
-    gap: 8px;
-    padding: 6px 12px;
+    grid-template-columns: auto 1fr auto;
+    gap: 4px;
+    padding: 6px 10px;
   }
 
-  .nav-email {
+  .nav-email,
+  .nav-item span {
     display: none;
   }
 
-  .topnav .brand {
-    font-size: 28px;
+  .nav-item {
+    padding: 0 10px;
   }
 
-  .nav-item {
+  .topnav .brand {
+    font-size: 22px;
+  }
+
+  .topnav .brand-mark {
+    width: 28px;
+    height: 28px;
+    margin-right: 4px;
+  }
+
+  .nav-right {
+    gap: 2px;
+  }
+
+  .nav-login,
+  .nav-logout,
+  .nav-signup {
+    padding: 0 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .nav-signup {
     padding: 0 10px;
   }
 }
@@ -1673,8 +1698,13 @@ code {
     flex-direction: column;
   }
 
+  /* 세로로 쌓인 카드에서는 flex-basis가 높이가 되어 버리므로 끄고, 폭과 비율로만 크기를 정함 */
+  .detail-cover,
+  .detail-cover.wide {
+    flex: none;
+  }
+
   .detail-cover {
-    flex-basis: auto;
     width: 140px;
   }
 
@@ -1815,10 +1845,24 @@ code {
     width: 100%;
   }
 
+  /* 두 버튼의 높이를 같게 맞추고 글자를 가운데에 둠 (위아래 여백을 따로 주면 글자가 아래로 쏠림) */
+  .watch-edit,
+  .watch-remove {
+    height: 42px;
+  }
+
   .watch-edit {
     flex: 1;
     width: auto;
-    padding: 10px 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1; /* 기본 버튼의 44px 줄 높이 때문에 글자가 아래로 밀리던 것을 막음 */
+  }
+
+  .watch-remove {
+    width: 42px;
   }
 }
 

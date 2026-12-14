@@ -22,14 +22,14 @@ export default function NavBar() {
         <nav className="topnav">
             <div className="nav-menu">
                 {/* 지금 보고 있는 메뉴는 active 클래스로 강조됨 (홈은 end로 다른 주소에서 켜지지 않게 함) */}
-                <NavLink to="/" end className="nav-item">
+                <NavLink to="/" end className="nav-item" aria-label="홈">
                     <Icon>
                         <path d="M3 11l9-8 9 8" />
                         <path d="M5 10v10h14V10" />
                     </Icon>
                     <span>홈</span>
                 </NavLink>
-                <NavLink to="/watchlist" className="nav-item">
+                <NavLink to="/watchlist" className="nav-item" aria-label="내 찜 목록">
                     <Icon>
                         <path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.6 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z" />
                     </Icon>
