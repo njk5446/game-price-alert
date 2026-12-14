@@ -18,6 +18,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, 
 
 interface Props {
     history: PriceHistoryItem[]
+    targetPrice?: number | null // 내 목표가: 있으면 점선으로 그어 현재 가격과의 거리를 보여 줌
 }
 
 // 보여 줄 기간 (일 수, null이면 전체)
@@ -28,9 +29,11 @@ const RANGES = [
 ] as const
 
 const TEAL = '#2dd4bf'
+const GOLD = '#fbbf24'
+const PINK = '#ff4fa8'
 const DAY = 24 * 60 * 60 * 1000
 
-export default function PriceChart({ history }: Props) {
+export default function PriceChart({ history, targetPrice = null }: Props) {
     const [days, setDays] = useState<number | null>(null)
     const [now] = useState(() => Date.now()) // 기간 계산의 기준 시각: 렌더마다 바뀌지 않게 처음 한 번만 정함
 
@@ -47,6 +50,10 @@ export default function PriceChart({ history }: Props) {
     const startIndex = firstInRange === -1 ? all.length - 1 : Math.max(0, firstInRange - 1)
     const points = all.slice(startIndex)
 
+    // 가장 낮았던 지점(보이는 기간 안)을 금색 큰 점으로 표시
+    const minPrice = Math.min(...points.map((item) => item.price as number))
+    const isMin = (item: PriceHistoryItem) => item.price === minPrice
+
     const data = {
         labels: points.map((item) => formatDate(item.changedAt)),
         datasets: [
@@ -55,9 +62,10 @@ export default function PriceChart({ history }: Props) {
                 data: points.map((item) => item.price),
                 borderColor: TEAL,
                 borderWidth: 2,
-                pointRadius: points.length > 40 ? 0 : 3,
-                pointHoverRadius: 5,
-                pointBackgroundColor: TEAL,
+                pointRadius: points.map((item) => (isMin(item) ? 6 : points.length > 40 ? 0 : 3)),
+                pointHoverRadius: 6,
+                pointBackgroundColor: points.map((item) => (isMin(item) ? GOLD : TEAL)),
+                pointBorderColor: points.map((item) => (isMin(item) ? GOLD : TEAL)),
                 fill: true,
                 backgroundColor: (ctx: ScriptableContext<'line'>) => {
                     const { ctx: c, chartArea } = ctx.chart
@@ -68,6 +76,22 @@ export default function PriceChart({ history }: Props) {
                     return g
                 },
             },
+            // 내 목표가 점선 (찜한 게임일 때만)
+            ...(targetPrice != null
+                ? [
+                      {
+                          label: '내 목표가',
+                          data: points.map(() => targetPrice),
+                          borderColor: PINK,
+                          borderWidth: 1.5,
+                          borderDash: [6, 5],
+                          pointRadius: 0,
+                          pointHoverRadius: 0,
+                          fill: false,
+                          backgroundColor: 'transparent',
+                      },
+                  ]
+                : []),
         ],
     }
 
@@ -114,6 +138,10 @@ export default function PriceChart({ history }: Props) {
                     }}
                 />
             </div>
+            <p className="chart-legend">
+                <span><i className="dot gold" />가장 낮았던 때</span>
+                {targetPrice != null && <span><i className="dash" />내 목표가 {formatPrice(targetPrice)}</span>}
+            </p>
         </div>
     )
 }

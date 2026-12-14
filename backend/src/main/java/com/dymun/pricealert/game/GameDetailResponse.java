@@ -16,6 +16,7 @@ public class GameDetailResponse {
     private final String itadId; // ITAD 게임 ID (이 게임을 찜할 때 사용)
     private final String title; // 게임 제목
     private final String boxart; // 카드/목록용 이미지
+    private final String banner; // 상세 화면용 가로 이미지 (없으면 null)
     private final Integer currentPrice; // 현재 가격
     private final Integer discountRate; // 할인율(%) (할인 없으면 0, 게임 자체가 없으면 null)
     private final String saleEndsAt; // 할인 종료 시점 (할인 없으면 null)

@@ -3,13 +3,16 @@ import type { ReactNode } from 'react'
 // 목록과 페이지에서 공통으로 쓰는 상태 화면 모음: 불러오는 중, 비어 있음, 오류
 
 // 불러오는 중: 돌아가는 원과 글자
-export function Loading({ label = '불러오는 중' }: { label?: string }) {
-    return (
+// overlay면 화면 전체를 흐리게 덮고 가운데에 보여 줌 (페이지를 통째로 불러올 때), 아니면 그 자리에 작게 보여 줌 (목록 아래 더 불러오기)
+export function Loading({ label = '불러오는 중', overlay = false }: { label?: string; overlay?: boolean }) {
+    const body = (
         <div className="status-loading" role="status">
             <span className="spinner" aria-hidden="true" />
             <span>{label}</span>
         </div>
     )
+    if (!overlay) return body
+    return <div className="loading-overlay">{body}</div>
 }
 
 // 목록이 처음 불러와지는 동안 카드 자리를 미리 잡아 두는 뼈대 화면 (내용이 들어올 모양을 보여 줘서 덜 기다리게 느껴지고, 화면이 덜 튐)

@@ -177,6 +177,7 @@ public class GameService {
                 itadId,
                 game.getTitle(),
                 game.getBoxArtUrl(),
+                game.getBannerUrl(),
                 currentPrice,
                 discountRate,
                 saleEndsAt,

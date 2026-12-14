@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useParams } from 'react-router-dom'
 import { getGameDetail } from '../api/games'
 import type { GameDetail as GameDetailType } from '../api/games'
@@ -52,7 +53,7 @@ export default function GameDetail() {
     }, [me, itadId])
 
     if (error) return <ErrorState message={error} />
-    if (!game) return <Loading />
+    if (!game) return <Loading overlay />
 
     const watched = me != null && watch != null
     const rate = game.discountRate ?? 0
@@ -74,11 +75,29 @@ export default function GameDetail() {
 
     const rows = showAll ? latest : latest.slice(0, HISTORY_PREVIEW)
 
+    // 구매 판단 한 줄: 지금 가격이 역대 최저가와 얼마나 차이 나는지
+    const cur = game.currentPrice
+    const lowest = low?.all ?? null
+    let verdict: { text: string; best: boolean } | null = null
+    if (cur != null && lowest != null) {
+        verdict = cur <= lowest
+            ? { text: '지금이 역대 최저가예요', best: true }
+            : { text: `역대 최저가보다 ${formatPrice(cur - lowest)} 비싸요`, best: false }
+    }
+
+    // 이력 요약: 할인한 기록만 모아 횟수, 평균 할인율, 마지막 할인 날짜
+    const sales = latest.filter((item) => (item.discountRate ?? 0) > 0)
+    const avgCut = sales.length > 0 ? Math.round(sales.reduce((sum, item) => sum + (item.discountRate ?? 0), 0) / sales.length) : 0
+
     return (
         <div className="page detail">
-            <section className="detail-hero">
-                <div className="detail-cover">
-                    {game.boxart ? <img src={game.boxart} alt="" /> : <div className="thumb-empty" />}
+            <section
+                className={`detail-hero${game.banner ? ' has-bg' : ''}`}
+                style={game.banner ? ({ '--hero-bg': `url("${game.banner}")` } as CSSProperties) : undefined}
+            >
+                {/* 가로 이미지가 있으면 가로로, 없으면 세로 표지로 보여 줌 (둘 다 없으면 서비스 이름 자리 표시) */}
+                <div className={`detail-cover${game.banner ? ' wide' : ''}`}>
+                    {game.banner || game.boxart ? <img src={game.banner ?? game.boxart ?? ''} alt="" /> : <div className="thumb-empty" />}
                 </div>
                 <div className="detail-info">
                     <h1 className="detail-title">{game.title}</h1>
@@ -86,27 +105,33 @@ export default function GameDetail() {
                         {rate > 0 && <span className="badge" data-tier={discountTier(rate)}>-{rate}%</span>}
                         {game.flag && flag && <span className="flag-chip" data-flag={game.flag}>{flag}</span>}
                     </div>
-                    <div className="detail-price">
-                        {game.currentPrice != null ? (
-                            <>
-                                <strong>{formatPrice(game.currentPrice)}</strong>
-                                {rate > 0 && regular != null && <s>{formatPrice(regular)}</s>}
-                            </>
-                        ) : (
-                            <span className="price-none">스팀 판매 정보 없음</span>
-                        )}
+                    {verdict && <p className={`detail-verdict${verdict.best ? ' best' : ''}`}>{verdict.text}</p>}
+                    {/* 가격과 찜 버튼을 한 묶음으로: 이 가격을 보고 바로 누르는 버튼으로 읽히게 함 */}
+                    <div className="detail-buy">
+                        <div>
+                            <div className="detail-price">
+                                {game.currentPrice != null ? (
+                                    <>
+                                        <strong>{formatPrice(game.currentPrice)}</strong>
+                                        {rate > 0 && regular != null && <s>{formatPrice(regular)}</s>}
+                                    </>
+                                ) : (
+                                    <span className="price-none">스팀 판매 정보 없음</span>
+                                )}
+                            </div>
+                            {game.saleEndsAt && <p className="detail-sub">할인 종료 {formatDate(game.saleEndsAt)}</p>}
+                        </div>
+                        <button
+                            type="button"
+                            className={`detail-watch${watched ? ' on' : ''}`}
+                            onClick={() => setModalOpen(true)}
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill={watched ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.6 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z" />
+                            </svg>
+                            {watched ? '찜한 게임 (목표가 수정)' : '찜하고 가격 알림 받기'}
+                        </button>
                     </div>
-                    {game.saleEndsAt && <p className="detail-sub">할인 종료 {formatDate(game.saleEndsAt)}</p>}
-                    <button
-                        type="button"
-                        className={`detail-watch${watched ? ' on' : ''}`}
-                        onClick={() => setModalOpen(true)}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill={watched ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.6 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21z" />
-                        </svg>
-                        {watched ? '찜한 게임 (목표가 변경)' : '찜하고 가격 알림 받기'}
-                    </button>
                 </div>
             </section>
 
@@ -123,45 +148,54 @@ export default function GameDetail() {
                 </div>
             </section>
 
-            <section className="detail-section">
-                <h2>가격 변동</h2>
-                <PriceChart history={game.priceHistory} />
-            </section>
-
-            {latest.length > 0 && (
+            {/* 그래프와 이력 표를 나란히: 넓은 화면에서는 두 칸, 좁으면 위아래로 쌓임 */}
+            <div className="detail-split">
                 <section className="detail-section">
-                    <h2>가격 이력</h2>
-                    <table className="history-table">
-                        <thead>
-                            <tr>
-                                <th>날짜</th>
-                                <th>판매가</th>
-                                <th>정가</th>
-                                <th>할인</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((item) => (
-                                <tr key={item.changedAt}>
-                                    <td>{formatDate(item.changedAt)}</td>
-                                    <td className="num strong">{item.price != null ? formatPrice(item.price) : '-'}</td>
-                                    <td className="num">{item.regularPrice != null ? formatPrice(item.regularPrice) : '-'}</td>
-                                    <td className="num">{item.discountRate ? `-${item.discountRate}%` : '-'}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    {latest.length > HISTORY_PREVIEW && (
-                        <button type="button" className="btn-secondary history-more" onClick={() => setShowAll((v) => !v)}>
-                            {showAll ? '접기' : `전체 ${latest.length}건 보기`}
-                        </button>
-                    )}
+                    <h2>가격 변동</h2>
+                    <PriceChart history={game.priceHistory} targetPrice={me != null && watch != null ? watch.targetPrice : null} />
                 </section>
-            )}
+
+                {latest.length > 0 && (
+                    <section className="detail-section">
+                        <h2>가격 이력</h2>
+                        {sales.length > 0 && (
+                            <p className="history-summary">
+                                할인 <strong>{sales.length}회</strong> · 평균 할인율 <strong>-{avgCut}%</strong> · 마지막 할인 <strong>{formatDate(sales[0].changedAt)}</strong>
+                            </p>
+                        )}
+                        <table className="history-table">
+                            <thead>
+                                <tr>
+                                    <th>날짜</th>
+                                    <th>판매가</th>
+                                    <th>정가</th>
+                                    <th>할인</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((item) => (
+                                    <tr key={item.changedAt}>
+                                        <td>{formatDate(item.changedAt)}</td>
+                                        <td className="num strong">{item.price != null ? formatPrice(item.price) : '-'}</td>
+                                        <td className="num">{item.regularPrice != null ? formatPrice(item.regularPrice) : '-'}</td>
+                                        <td className="num">{item.discountRate ? `-${item.discountRate}%` : '-'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        {latest.length > HISTORY_PREVIEW && (
+                            <button type="button" className="btn-secondary history-more" onClick={() => setShowAll((v) => !v)}>
+                                {showAll ? '접기' : `전체 ${latest.length}건 보기`}
+                            </button>
+                        )}
+                    </section>
+                )}
+            </div>
 
             {modalOpen && (
                 <WatchModal
                     game={game}
+                    lowestPrice={lowest}
                     loggedIn={me != null}
                     existing={watch ?? undefined}
                     onChange={(_, item) => setWatch(item)}

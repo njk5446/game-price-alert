@@ -29,7 +29,8 @@ export interface GameList {
 export interface GameDetail {
   itadId: string                 // 게임 ID
   title: string                  // 제목
-  boxart: string | null          // 이미지
+  boxart: string | null          // 세로 표지 이미지
+  banner: string | null          // 가로 이미지 (상세 화면용, 없을 수 있음)
   currentPrice: number | null    // 현재가
   discountRate: number | null    // 할인율
   saleEndsAt: string | null      // 할인 종료 시점

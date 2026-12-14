@@ -189,7 +189,6 @@ export default function Home() {
         if (e.key === 'Escape') setSuggestionsOpen(false)
     }
 
-    const title = keyword != null ? `‘${keyword}’ 검색 결과` : onSale ? '할인 중인 게임' : '전체 게임'
     const empty = keyword != null
         ? (onSale
             ? { title: '할인 중인 게임이 없어요', hint: '“할인 중인 게임만”을 끄면 할인하지 않는 게임도 볼 수 있어요.' }
@@ -250,20 +249,8 @@ export default function Home() {
                 ))}
             </div>
 
+            {/* 왼쪽: 할인 중인 게임만 보기 스위치, 오른쪽: 정렬 */}
             <div className="list-head">
-                <h1>{title}</h1>
-                <select
-                    className="sort-select"
-                    aria-label="정렬"
-                    value={sort}
-                    onChange={(e) => updateParams({ sort: e.target.value })}
-                >
-                    {SORTS.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                </select>
-            </div>
-            <div className="list-tools">
                 <label className="switch">
                     <input
                         type="checkbox"
@@ -274,6 +261,16 @@ export default function Home() {
                     <span className="switch-track" aria-hidden="true" />
                     <span>할인 중인 게임만</span>
                 </label>
+                <select
+                    className="sort-select"
+                    aria-label="정렬"
+                    value={sort}
+                    onChange={(e) => updateParams({ sort: e.target.value })}
+                >
+                    {SORTS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                </select>
             </div>
 
             {current.games.length === 0 && loading && <GameCardSkeletons />}
