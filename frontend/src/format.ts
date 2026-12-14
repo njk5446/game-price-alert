@@ -33,3 +33,16 @@ export function formatDate(iso: string | null | undefined): string {
     const dd = String(d.getDate()).padStart(2, '0')
     return `${d.getFullYear()}.${mm}.${dd}`
 }
+
+// 할인 종료까지 남은 시간 안내: 3일 이하면 급한 상태(urgent)로 알림
+// 날짜 단위로 올림해서 계산 (남은 시간이 하루 미만이면 "오늘 종료")
+export function saleEndInfo(iso: string, now: number): { label: string; urgent: boolean; expired: boolean } {
+    const end = new Date(iso).getTime()
+    if (Number.isNaN(end)) return { label: '', urgent: false, expired: false }
+    const msLeft = end - now
+    if (msLeft <= 0) return { label: '할인이 종료됐어요', urgent: false, expired: true }
+    const daysLeft = Math.ceil(msLeft / 86_400_000)
+    const hoursLeft = Math.ceil(msLeft / 3_600_000)
+    if (msLeft < 86_400_000) return { label: hoursLeft <= 1 ? '1시간 안에 종료' : `${hoursLeft}시간 뒤 종료`, urgent: true, expired: false }
+    return { label: `${daysLeft}일 뒤 종료`, urgent: daysLeft <= 3, expired: false }
+}

@@ -2308,3 +2308,38 @@ code {
 .watch-page {
   padding-top: 4vh;
 }
+
+/* 할인 종료 안내: 가격 아래의 알약. 3일 이하면 붉은 계열로 바꿔 서두르라는 신호를 줌 */
+.sale-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.sale-end strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sale-end span {
+  color: var(--text);
+}
+
+.sale-end.urgent {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--danger);
+}
+
+.sale-end.expired {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text);
+}

@@ -10,7 +10,7 @@ import type { Watchlist } from '../api/watchlist'
 import PriceChart from '../components/PriceChart'
 import WatchModal from '../components/WatchModal'
 import { ErrorState, Loading } from '../components/Status'
-import { discountTier, flagLabel, formatDate, formatPrice } from '../format'
+import { discountTier, flagLabel, formatDate, formatPrice, saleEndInfo } from '../format'
 
 // 이력을 처음에 몇 줄까지 보여 줄지
 const HISTORY_PREVIEW = 8
@@ -23,6 +23,7 @@ export default function GameDetail() {
     const [watch, setWatch] = useState<Watchlist | null>(null) // 이 게임을 이미 찜했다면 그 찜 정보
     const [modalOpen, setModalOpen] = useState(false)
     const [showAll, setShowAll] = useState(false)
+    const [now] = useState(() => Date.now()) // 남은 기간 계산의 기준 시각: 렌더마다 바뀌지 않게 처음 한 번만 정함
 
     useEffect(() => {
         if (!itadId) return
@@ -119,7 +120,7 @@ export default function GameDetail() {
                                     <span className="price-none">스팀 판매 정보 없음</span>
                                 )}
                             </div>
-                            {game.saleEndsAt && <p className="detail-sub">할인 종료 {formatDate(game.saleEndsAt)}</p>}
+                            {game.saleEndsAt && <SaleEnd endsAt={game.saleEndsAt} now={now} />}
                         </div>
                         <button
                             type="button"
@@ -203,5 +204,21 @@ export default function GameDetail() {
                 />
             )}
         </div>
+    )
+}
+
+// 할인 종료 안내: 구매 결정에 중요해서 가격 바로 아래에 눈에 띄는 알약 모양으로 보여 줌 (3일 이하면 붉은 계열로 강조)
+function SaleEnd({ endsAt, now }: { endsAt: string; now: number }) {
+    const info = saleEndInfo(endsAt, now)
+    if (!info.label) return null
+    return (
+        <p className={`sale-end${info.urgent ? ' urgent' : ''}${info.expired ? ' expired' : ''}`}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 2M9 2h6" />
+            </svg>
+            <strong>{info.label}</strong>
+            {!info.expired && <span>{formatDate(endsAt)}까지</span>}
+        </p>
     )
 }
