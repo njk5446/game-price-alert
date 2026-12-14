@@ -1,6 +1,7 @@
 package com.dymun.pricealert.watchlist;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -15,6 +16,11 @@ public interface WatchlistRepository extends JpaRepository<Watchlist, Long> {
 
     // 이 사용자가 이 게임을 이미 찜했는지 확인 (있으면 그 찜, 없으면 빈 값) - 찜하기에서 중복 확인에 사용
     Optional<Watchlist> findByUserIdAndGameId(Long userId, Long gameId);
+
+    // 회원 탈퇴: 이 사용자의 찜을 한 번에 삭제 (벌크 삭제라 영속성 컨텍스트를 비워서 삭제 전 상태가 남지 않게 함)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM Watchlist w WHERE w.user.id = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 
     // 모든 사용자의 찜 전체 (가격 확인 배치에서 사용)
     @Query("SELECT w FROM Watchlist w JOIN FETCH w.game JOIN FETCH w.user")
