@@ -46,4 +46,4 @@ export async function logout(): Promise<void> {
 
 
 // 회원 탈퇴: 비밀번호를 다시 확인한 뒤 계정, 찜, 알림 기록을 삭제함 (DELETE는 본문을 data로 보내야 함)
-export const deleteAccount = (password: string) => client.delete('/users/me', { data: { password } })
+export const deleteAccount = (password: string) => client.delete('/account', { data: { password } })
