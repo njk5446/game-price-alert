@@ -42,6 +42,7 @@ public class AddWatchProcessor {
         if (steamPrice.current() != null) {
             watchlist.updateCurrentPrice(steamPrice.current()); // 현재가와 확인 시각 기록 (알림 판단은 하지 않음, 배치가 함)
             watchlist.updateRegularPrice(steamPrice.regular());
+            watchlist.updateDealUrl(steamPrice.url());
         }
 
         Watchlist saved = watchlistRepository.save(watchlist);

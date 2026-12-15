@@ -145,6 +145,7 @@ export default function GameDetail() {
                             </div>
                             {game.saleEndsAt && <SaleEnd endsAt={game.saleEndsAt} now={now} />}
                         </div>
+                        <div className="detail-actions">
                         <button
                             type="button"
                             className={`detail-watch${watched ? ' on' : ''}`}
@@ -155,6 +156,16 @@ export default function GameDetail() {
                             </svg>
                             {watched ? '찜한 게임 (목표가 수정)' : '찜하고 가격 알림 받기'}
                         </button>
+                        {game.storeUrl && (
+                            // 구매 링크는 ITAD가 준 주소 그대로 새 탭으로 엶 (주소를 바꾸면 추적 링크가 깨질 수 있음)
+                            <a className="detail-store" href={game.storeUrl} target="_blank" rel="noopener noreferrer">
+                                스토어에서 보기
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                                </svg>
+                            </a>
+                        )}
+                        </div>
                     </div>
                 </div>
             </section>

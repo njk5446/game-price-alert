@@ -30,6 +30,7 @@ public class PriceCheckProcessor {
         // 이번에 확인한 가격을 기록 (찜 목록 화면에서 현재가로 보여줌)
         watchlist.updateCurrentPrice(currentPrice);
         watchlist.updateRegularPrice(regularPrice);
+        watchlist.updateDealUrl(dealUrl);
 
         boolean isNowBelowTarget = currentPrice <= watchlist.getTargetPrice();
 

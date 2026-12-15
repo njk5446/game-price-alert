@@ -45,6 +45,10 @@ public class Watchlist {
     // 배치가 마지막으로 확인한 스팀 정가 (목표가 슬라이더의 기준, 아직 확인 전이면 null)
     private Integer regularPrice;
 
+    // 배치가 마지막으로 확인한 스토어 구매 링크 (찜 목록의 "스토어에서 보기"용, 아직 확인 전이면 null)
+    @Column(length = 500)
+    private String dealUrl;
+
     // 배치가 마지막으로 가격을 확인한 시각 (아직 확인 전이면 null)
     private LocalDateTime lastCheckedAt;
 
@@ -72,6 +76,13 @@ public class Watchlist {
     public void updateRegularPrice(Integer price) {
         if (price != null) {
             this.regularPrice = price;
+        }
+    }
+
+    // 배치가 가격을 확인할 때 구매 링크도 저장 (링크를 모르면 기존 값을 그대로 둠)
+    public void updateDealUrl(String url) {
+        if (url != null && !url.isBlank()) {
+            this.dealUrl = url;
         }
     }
 

@@ -34,8 +34,8 @@ export function GameCardSkeletons({ count = 10 }: { count?: number }) {
     )
 }
 
-// 결과가 없을 때: 아이콘과 제목, 다음에 해 볼 일 안내
-export function EmptyState({ title, hint }: { title: string; hint?: ReactNode }) {
+// 결과가 없을 때: 아이콘과 제목, 다음에 해 볼 일 안내 (action이 있으면 안내 아래에 버튼을 같은 상자 안에 둠)
+export function EmptyState({ title, hint, action }: { title: string; hint?: ReactNode; action?: ReactNode }) {
     return (
         <div className="status-box" role="status">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -44,6 +44,7 @@ export function EmptyState({ title, hint }: { title: string; hint?: ReactNode })
             </svg>
             <p className="status-title">{title}</p>
             {hint && <p className="status-hint">{hint}</p>}
+            {action && <div className="status-action">{action}</div>}
         </div>
     )
 }

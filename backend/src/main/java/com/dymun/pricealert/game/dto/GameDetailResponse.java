@@ -21,6 +21,7 @@ public class GameDetailResponse {
     private final Integer discountRate; // 할인율(%) (할인 없으면 0, 게임 자체가 없으면 null)
     private final String saleEndsAt; // 할인 종료 시점 (할인 없으면 null)
     private final String flag; // 할인 배지 - N: 새 역대 최저가, H: 역대 최저가, S: 스토어 최저가 (없으면 null)
+    private final String storeUrl; // 스토어 구매 링크 (ITAD 링크 그대로, 스팀에서 팔지 않으면 null)
     private final HistoryLow historyLow; // 역대 최저가 (전체/1년/3개월)
     private final List<PriceHistoryItem> priceHistory; // 최근 3개월 가격 변동 이력
 

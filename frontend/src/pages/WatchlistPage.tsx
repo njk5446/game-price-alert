@@ -45,10 +45,11 @@ export default function WatchlistPage() {
             </div>
 
             {items.length === 0 ? (
-                <>
-                    <EmptyState title="아직 찜한 게임이 없어요" hint="마음에 드는 게임의 하트를 누르고 목표가를 정해 두면, 그 가격 이하로 내려갈 때 메일로 알려 드려요." />
-                    <p className="empty-action"><Link to="/" className="btn-primary empty-link">할인 중인 게임 보러 가기</Link></p>
-                </>
+                <EmptyState
+                    title="아직 찜한 게임이 없어요"
+                    hint="마음에 드는 게임의 하트를 누르고 목표가를 정해 두면, 그 가격 이하로 내려갈 때 메일로 알려 드려요."
+                    action={<Link to="/" className="btn-primary empty-link">할인 중인 게임 보러 가기</Link>}
+                />
             ) : (
                 <ul className="watch-list">
                     {sorted.map((item) => {
@@ -74,6 +75,15 @@ export default function WatchlistPage() {
                                     </p>
                                 </div>
                                 <div className="watch-actions">
+                                    {/* 바로 사러 갈 수 있게 스토어 링크를 둠 (ITAD 주소 그대로 새 탭, 아직 가격을 확인하기 전이라 링크가 없으면 숨김) */}
+                                    {item.dealUrl && (
+                                        <a className="watch-store" href={item.dealUrl} target="_blank" rel="noopener noreferrer">
+                                            스토어에서 보기
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                                            </svg>
+                                        </a>
+                                    )}
                                     <button type="button" className="btn-primary watch-edit" onClick={() => setEditing({ item, deleting: false })}>
                                         목표가 수정
                                     </button>

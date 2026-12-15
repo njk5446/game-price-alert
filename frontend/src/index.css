@@ -1434,8 +1434,7 @@ code {
   margin: 32px auto;
   padding: 32px 20px;
   max-width: 420px;
-  border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: 12px; /* 빈 상태는 테두리 없이 가운데 정렬만 (오류 상자는 아래에서 따로 테두리를 줌) */
   text-align: center;
   color: var(--text);
 }
@@ -1461,7 +1460,7 @@ code {
 }
 
 .status-box.error {
-  border-color: rgba(248, 113, 113, 0.4);
+  border: 1px solid rgba(248, 113, 113, 0.4);
   background: rgba(248, 113, 113, 0.06);
 }
 
@@ -1594,7 +1593,7 @@ code {
 
 .detail-cover {
   flex: 0 0 160px;
-  align-self: flex-start;
+  align-self: center; /* 정보 영역이 더 길어도 표지 아래만 비지 않게 세로 가운데에 둠 */
   overflow: hidden;
   border-radius: 10px;
   background: var(--code-bg);
@@ -1711,6 +1710,33 @@ code {
 
 .detail-info .detail-watch {
   margin-top: 0;
+}
+
+/* 찜 버튼과 스토어 버튼을 한 묶음으로 */
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 스토어로 가는 보조 버튼: 찜 버튼(채운 주 버튼)과 짝이 되도록 같은 청록의 테두리 버튼으로, 배경 위에서도 보이게 함 */
+.detail-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 0.15s;
+}
+
+.detail-store:hover {
+  filter: brightness(1.2);
 }
 
 .detail-section {
@@ -2065,16 +2091,21 @@ code {
   white-space: nowrap;
 }
 
-.empty-action {
-  text-align: center;
+/* 빈 상태 상자 안의 버튼: 안내 글과 떨어뜨리고, 높이는 글자에 맞춤 */
+.status-action {
+  margin-top: 20px;
 }
 
 .empty-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
-  padding: 11px 22px;
+  height: auto;
+  padding: 12px 24px;
   border-radius: 8px;
   font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
 }
 
@@ -2109,21 +2140,9 @@ code {
 }
 
 /* 찜 목록의 목표가 수정: 속은 비우고 청록 테두리와 글자만 (카드가 여러 장이라 채우면 너무 무거움) */
+/* 목표가 수정: 찜 목록에서 가장 중요한 동작이라 꽉 찬 청록의 주 버튼 (.btn-primary 기본 모양 그대로) */
 .watch-edit.btn-primary {
-  border-color: var(--accent-border);
-  background: transparent;
-  color: var(--accent);
-}
-
-.watch-edit.btn-primary {
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.watch-edit.btn-primary:hover {
-  border-color: var(--accent-solid);
-  background: var(--accent-solid);
-  color: var(--on-accent);
-  filter: none;
+  font-weight: 700;
 }
 
 /* 카드 오른쪽 버튼 묶음: 목표가 수정 + 삭제(휴지통). 둘 사이를 띄워서 잘못 누르지 않게 함 */
@@ -2132,6 +2151,30 @@ code {
   flex: none;
   align-items: center;
   gap: 14px;
+}
+
+/* 스토어 링크: 청록 테두리 버튼 (찜 목록에서는 꽉 찬 청록의 목표가 수정이 주 버튼이라, 이쪽은 같은 색의 테두리 보조 버튼, 크기는 같게) */
+.watch-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  box-sizing: border-box;
+  height: 46px; /* 옆의 목표가 수정 버튼(.btn-primary)과 같은 크기 */
+  padding: 0 16px;
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter 0.15s;
+}
+
+.watch-store:hover {
+  filter: brightness(1.2);
 }
 
 .watch-remove {

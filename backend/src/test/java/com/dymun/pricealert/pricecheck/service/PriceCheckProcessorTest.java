@@ -51,6 +51,7 @@ class PriceCheckProcessorTest {
         assertThat(w.getIsBelowTarget()).isTrue();
         assertThat(w.getCurrentPrice()).isEqualTo(9000);
         assertThat(w.getRegularPrice()).isEqualTo(20000);
+        assertThat(w.getDealUrl()).isEqualTo("https://itad.link/x");
         assertThat(w.getLastCheckedAt()).isNotNull();
     }
 

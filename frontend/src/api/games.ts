@@ -28,6 +28,7 @@ export interface GameDetail {
   discountRate: number | null    // 할인율
   saleEndsAt: string | null      // 할인 종료 시점
   flag: string | null            // 할인 배지
+  storeUrl: string | null        // 스토어 구매 링크 (스팀에서 팔지 않으면 null)
   historyLow: HistoryLow | null  // 역대 최저가
   priceHistory: PriceHistoryItem[]  // 가격 변동 이력
 }

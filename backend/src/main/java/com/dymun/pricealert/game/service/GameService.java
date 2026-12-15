@@ -120,7 +120,7 @@ public class GameService {
                 return SteamPrice.NONE;
             }
             Integer regular = steamDeal.getRegular() != null ? steamDeal.getRegular().getAmountInt() : null;
-            return new SteamPrice(steamDeal.getPrice().getAmountInt(), regular);
+            return new SteamPrice(steamDeal.getPrice().getAmountInt(), regular, steamDeal.getUrl());
         } catch (ExternalApiException | RestClientException e) {
             log.warn("현재가 조회 실패 - itadId={}", itadId, e);
             return SteamPrice.NONE;
@@ -150,12 +150,14 @@ public class GameService {
         Integer discountRate = null;
         String saleEndsAt = null;
         String flag = null;
+        String storeUrl = null;
 
         if (steamDeal != null) {
             currentPrice = steamDeal.getPrice().getAmountInt();
             discountRate = steamDeal.getCut();
             saleEndsAt = steamDeal.getExpiry();
             flag = steamDeal.getFlag();
+            storeUrl = steamDeal.getUrl();
         }
 
         List<GameDetailResponse.PriceHistoryItem> priceHistory = new ArrayList<>();
@@ -172,6 +174,7 @@ public class GameService {
                 discountRate,
                 saleEndsAt,
                 flag,
+                storeUrl,
                 GameDetailResponse.HistoryLow.from(priceResult.getHistoryLow()),
                 priceHistory
         );
