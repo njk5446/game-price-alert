@@ -85,8 +85,7 @@ a {
   color: var(--accent);
 }
 
-code,
-.counter {
+code {
   font-family: var(--mono);
   display: inline-flex;
   border-radius: 4px;
@@ -247,12 +246,6 @@ code {
 .auth-alt-link:hover {
   border-color: var(--accent);
   background: rgba(45, 212, 191, 0.2);
-}
-
-.auth-footer {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 14px;
 }
 
 /* 인증번호 입력 창 (브라우저 기본 <dialog>를 모달로 열어서 뒤 화면이 어두워짐) */
@@ -1394,15 +1387,6 @@ code {
   background: var(--code-bg);
 }
 
-/* 목록 제목 아래 줄: 오른쪽에 할인 중만 보기 */
-.list-tools {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
 /* ---- 상태 화면: 불러오는 중, 비어 있음, 오류 ---- */
 .status-loading {
   display: flex;
@@ -1676,11 +1660,6 @@ code {
   color: var(--text);
 }
 
-.detail-sub {
-  margin: 8px 0 0;
-  font-size: 13px;
-}
-
 .detail-watch {
   display: inline-flex;
   align-items: center;
@@ -1715,10 +1694,6 @@ code {
   justify-content: space-between; /* 가격은 왼쪽, 찜 버튼은 카드 오른쪽 끝으로 벌려서 빈 곳을 채움 */
   gap: 16px 28px;
   width: 100%;
-}
-
-.detail-buy .detail-sub {
-  margin-top: 6px;
 }
 
 .detail-info .detail-watch {
@@ -1788,11 +1763,6 @@ code {
 .low-date {
   font-size: 12px;
   color: var(--text);
-}
-
-.low-now {
-  font-size: 12px;
-  font-weight: 600;
 }
 
 /* 가격 변동 그래프 */

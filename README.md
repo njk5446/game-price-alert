@@ -169,6 +169,7 @@ http://localhost:8080/swagger-ui.html
 | POST | `/api/auth/signup` | 회원가입 (이메일 인증을 마친 뒤 10분 안에 가능) | 불필요 |
 | POST | `/api/auth/login` | 로그인 (JWT 액세스 토큰 발급) | 불필요 |
 | GET | `/api/users/me` | 내 정보 조회 (로그인 상태 확인) | 필요 |
+| DELETE | `/api/account` | 회원 탈퇴 (`password` 재확인, 계정과 찜, 알림 기록을 삭제하며 되돌릴 수 없음) | 필요 |
 | GET | `/api/games/{itadId}/detail` | 현재가, 역대 최저가, 가격 이력 | 불필요 |
 | GET | `/api/games/deals?offset=&limit=&sort=&tag=&keyword=&onSale=` | 게임 목록 (정렬 인기/최신/할인율/가격, 장르, 제목 검색, 할인 중만 보기) | 불필요 |
 | GET | `/api/watchlist` | 내 찜 목록 | 필요 |
@@ -192,28 +193,46 @@ http://localhost:8080/swagger-ui.html
 
 ### 패키지 구조
 
-백엔드(`backend/src/main/java`)는 기능별로 패키지를 나누고, 한 기능의 Controller, Service, Entity, Repository, 요청/응답 DTO를 같은 패키지에 둠.
+백엔드(`backend/src/main/java`)는 기능(도메인)별로 패키지를 나누고, 각 패키지 안을 계층(controller, service, repository, entity, dto)별로 다시 나눔. 계층 폴더는 그 패키지에 실제로 있는 것만 만듦.
 
 ```
 com.dymun.pricealert
-├─ game, watchlist, user, notification   기능별 패키지
-├─ emailverification                     가입 전 이메일 인증 (인증번호 발송, 확인)
-├─ pricecheck                            가격 확인 배치 (Scheduler, Service, Processor)
+├─ auth            가입, 로그인, 가입 전 인증번호 발송/확인 API (controller, service, dto)
+├─ email           이메일 발송(EmailService)과 이메일 인증번호 규칙(EmailVerificationService)
+├─ user            사용자 정보 (controller, service, repository, entity, dto, security)
+├─ account         회원 탈퇴: user, watchlist, notification을 함께 다루는 조율 담당
+├─ game            게임 조회 (controller, service, repository, entity, dto)
+├─ watchlist       찜 (controller, service, repository, entity, dto)
+├─ notification    알림 기록과 발송 (service, repository, entity, sender, scheduler)
+├─ pricecheck      가격 확인 배치 (service, scheduler)
 ├─ external
-│   ├─ itad                              ITAD 클라이언트와 응답 DTO
-│   └─ email                             이메일 발송 구현체
+│   └─ itad        ITAD 클라이언트와 응답 DTO
 └─ global
-    ├─ config                            보안, ITAD 클라이언트 등 설정
-    ├─ exception                         예외 처리와 공통 예외
-    └─ validation                        공통 검증 어노테이션 (@ValidEmail)
+    ├─ config      보안, ITAD 클라이언트 등 설정
+    ├─ exception   예외 처리와 공통 예외
+    ├─ security    JWT 발급과 인증 필터
+    ├─ util        공통 유틸 (이메일 정규화)
+    └─ validation  공통 검증 어노테이션 (@ValidEmail)
 ```
 
-`emailverification`은 `Notifier`를 통해 메일을 보내고 `user`의 `UserRepository`로 가입 여부를 확인함. 반대로 `user`의 `UserService`가 `emailverification`을 호출하므로, 서로를 주입해 순환하지 않도록 `emailverification`은 `UserService`가 아닌 `UserRepository`만 씀.
+패키지 간 의존은 한 방향이고 순환이 없음.
+
+```
+account      → user, watchlist, notification
+auth         → user, email
+watchlist    → game, user, notification
+notification → game, user, email
+pricecheck   → watchlist, notification, external
+game         → external
+user, email, external → global만 사용
+global       → (도메인을 참조하지 않음)
+```
 
 ### 설계 규칙
 
 - **계층**: Controller → Service → Repository. Controller는 서비스 메서드를 한 줄로 호출하고 응답 DTO만 반환하며, 엔티티는 Controller 밖으로 나가지 않음.
-- **의존 방향**: `global`은 어떤 기능 패키지도 import하지 않고, `external`은 `global`만 앎. 알림 발송은 `notification`의 `Notifier` 인터페이스를 `external.email`이 구현하는 구조라, 채널(카카오톡, 문자 등)이 늘어도 발송하는 쪽 코드는 바뀌지 않음.
+- **의존 방향**: `global`은 어떤 기능 패키지도 import하지 않고, `external`은 `global`만 앎. JWT 필터는 `user`를 직접 쓰지 않고 `global`의 `AuthenticatedUserLoader` 인터페이스만 보며, `user`의 `CustomUserDetailsService`가 이를 구현함(의존 역전).
+- **알림 채널**: 알림 발송은 `notification`의 `Notifier` 인터페이스를 `EmailNotifier`가 구현하는 구조라, 채널(카카오톡, 문자 등)이 늘어도 발송하는 쪽 코드는 바뀌지 않음. 실제 메일 전송은 `email`의 `EmailService`가 맡아서 인증번호와 가격 알림이 함께 씀.
 - **엔티티 책임**: 엔티티는 세터 대신 자기 필드만 바꾸는 메서드(`markSent()`, `changeTargetPrice()` 등)를 가짐. 여러 대상에 걸친 업무 흐름은 Service가 맡음.
 - **트랜잭션**: 외부 호출(ITAD, 메일)은 트랜잭션 밖에서 하고, DB에 쓰는 구간만 짧은 트랜잭션으로 처리함.
 - **트랜잭션이 필요한 코드는 별도 클래스로 분리**: 외부 호출이 섞인 흐름은 Service(외부 호출, 순서 담당)와 Processor(DB 저장, `@Transactional`)로 나눔. 같은 클래스 안에서 `@Transactional` 메서드를 부르면 트랜잭션이 적용되지 않기 때문임.
@@ -237,8 +256,8 @@ com.dymun.pricealert
           ├ 성공 → SENT
           └ 실패 → PENDING 유지, 실패 횟수와 오류 메시지 기록 (5번 실패하면 FAILED)
 
-[인증번호 받기] POST /api/auth/send-code → EmailVerificationService.sendCode
-  ├ 이미 가입된 이메일이면 409 (메일을 보내지 않음)
+[인증번호 받기] POST /api/auth/send-code → AuthService.sendSignupCode → EmailVerificationService.sendCode
+  ├ (AuthService) 이미 가입된 이메일이면 409 (메일을 보내지 않음)
   ├ 인증이 잠겨 있으면 429 (새 번호를 받으면 틀린 횟수가 초기화되어 잠금이 무의미해지므로 함께 막음)
   ├ 마지막 발송 후 30초가 안 지났으면 429
   ├ 6자리 번호를 만들어 email_verification에 저장 (이메일당 한 행, 다시 받으면 같은 행을 새 번호로 갱신)
@@ -249,10 +268,14 @@ com.dymun.pricealert
   ├ 번호가 틀리면 틀린 횟수를 저장한 뒤 400 (남은 시도 횟수를 안내). 5번째로 틀리면 10분간 잠금(잠금 시간이 번호 유효 시간 5분보다 길어서, 잠금이 풀릴 때 예전 번호는 이미 만료되어 있음)
   └ 맞으면 인증 시각을 기록
 
-[회원가입] POST /api/auth/signup → UserService.signUp
+[회원가입] POST /api/auth/signup → AuthService.signUp
   ├ 인증 시각이 10분 안인지 확인 (아니면 400)
   ├ 중복 확인 → 비밀번호 암호화 → 저장
   └ 저장이 성공한 뒤에만 인증 기록 삭제 (가입이 실패하면 인증은 남겨서 다시 시도할 수 있음)
+
+[회원 탈퇴] DELETE /api/account → AccountService.deleteAccount (한 트랜잭션)
+  ├ 비밀번호를 다시 확인 (틀리면 400: 401은 프론트가 로그인 만료로 해석해 로그인 화면으로 보내기 때문)
+  └ 알림 기록 → 찜 → 사용자 순으로 삭제 (찜과 알림이 사용자를 가리키는 외래 키라 자식부터 지움)
 
 [찜 삭제 / 목표가 수정] WatchlistService (한 트랜잭션)
   ├ 그 사용자의 그 게임의 PENDING 알림을 CANCELED로 변경 (SENT, FAILED는 이력이라 그대로)
@@ -283,6 +306,7 @@ com.dymun.pricealert
 | **중복 확인을 인증번호 받기에 합침** | 중복 확인 버튼과 인증번호 받기 버튼이 따로 있으면 단계가 늘고, 이미 가입된 주소에 인증 메일이 나가거나 번호를 입력한 뒤에야 가입된 걸 알게 됨 | "인증번호 받기"를 누르면 서버가 형식, 중복을 확인하고 통과해야 메일을 보냄. 별도 중복 확인 API는 없앰 | 인증 전에도 누구든 이메일을 넣어 보면 가입 여부를 알 수 있음(계정 존재 노출). 더 엄격한 서비스는 인증 후에 알려 줌 |
 | **비밀번호 정책: 8~64자, 영문·숫자·특수문자, ASCII만** | BCrypt는 입력의 앞 72바이트만 반영해서, 길거나 한글(글자당 3바이트)이 섞인 비밀번호는 뒷부분이 잘려 같은 비밀번호로 취급됨 | 공백 없는 ASCII로 제한해서 최대 64자 = 64바이트가 되게 함. 로그인은 형식을 검사하지 않고 입력 여부만 봐서, 정책 도입 전에 가입한 사용자도 로그인할 수 있고 정책이 로그인 오류로 드러나지 않음 | 한글 비밀번호는 쓸 수 없음 |
 | **같은 검증 규칙을 화면에도 둠** | 입력칸을 벗어나는 순간 바로 안내하려면 서버에 물어보지 않고 화면이 판단해야 함 | 비밀번호, 이메일 규칙을 `frontend/src/auth/validation.ts`에 두고 서버 규칙과 맞춤. 서버가 최종 판단하며, 서버 쪽 이메일 규칙은 `@ValidEmail` 한 곳에 모아 가입, 인증번호 발송, 확인이 같은 규칙을 쓰게 함 | 규칙이 바뀌면 서버와 `validation.ts`를 같이 고쳐야 함 |
+| **도메인별 패키지 + 계층 폴더, 순환 의존 제거** | 처음에는 가입 코드가 `user`에, 인증번호 코드가 `emailverification`에 있어서 두 패키지가 서로를 호출했고, 탈퇴 코드가 `user`에서 찜과 알림 저장소를 쓰면서 `user ↔ watchlist`, `user ↔ notification`도 서로를 참조했으며, JWT 필터(`global`)가 `user`를 알아서 `global ↔ user`도 순환이었음 | 가입과 로그인은 `auth`, 인증번호와 메일 전송은 `email`, 탈퇴는 `account`로 나눠서 `auth → user, email`, `account → user, watchlist, notification`의 한 방향만 남김. 가입 여부 확인은 `email`이 아닌 쓰는 쪽(`AuthService`)이 하고, JWT 필터는 `global`의 인터페이스만 보게 해서 의존을 뒤집음. 모든 변경은 동작을 바꾸지 않는 이동으로 하고 테스트로 확인함 | `AccountService`가 세 저장소를 직접 호출함(삭제 순서와 한 트랜잭션이 핵심이라 단순하게 함). 각 도메인에 삭제 규칙이 생기면 각 서비스에 위임하도록 바꿔야 함 |
 | **PostgreSQL 선택** | 관계형 DB 중 무엇을 쓸지 | 실무에서 써 본 DB라 익숙하고, ITAD의 게임 ID가 UUID 형식이라 UUID 타입을 기본으로 지원하는 점이 맞았음. 이 규모에서는 MySQL로도 충분했을 것이고, Docker로 직접 띄워 운영해 본 경험을 얻는 쪽에 의미를 둠 | 국내 커머스 쪽에서는 MySQL이 더 흔함 |
 
 ## ERD
@@ -317,7 +341,8 @@ com.dymun.pricealert
 - **인증번호 요청 제한이 이메일 단위뿐**: 같은 이메일은 30초에 한 번이지만, 요청하는 쪽(IP) 기준 제한은 없음. 여러 이메일에 반복 요청하거나 남의 이메일에 30초마다 인증 메일을 보낼 수 있음. IP별 횟수 제한이 필요함.
 - **인증 기록 정리 없음**: 인증번호만 받고 가입하지 않은 기록은 남음(가입이 끝나면 지움). 오래된 행을 주기적으로 지우는 작업이 필요함.
 - **메일이 스팸으로 분류될 수 있음**: 네이버 SMTP 계정으로 발송해서, Gmail 같은 다른 메일 서비스에서 스팸함으로 갈 수 있음. 전용 발송 도메인과 SPF, DKIM 설정이 필요함.
-- **아직 없는 계정 기능**: 약관과 개인정보 수집 동의, 로그인 실패 횟수 제한, 비밀번호 재설정, 회원 탈퇴는 아직 없음.
+- **아직 없는 계정 기능**: 약관과 개인정보 수집 동의, 로그인 실패 횟수 제한, 비밀번호 재설정은 아직 없음.
+- **알림 채널이 하나**: `Notifier` 구현체가 이메일뿐이라 `NotificationSender`에 하나가 자동으로 주입됨. 카카오톡 같은 채널을 추가하면 구현체가 둘이 되어, 여러 채널에 보내거나 사용자별로 고르는 방식(`List<Notifier>` 등)을 정해야 함.
 - **HTTPS와 고정 주소 없음**: 서버는 도메인 없이 IP 주소와 HTTP로 접속함. 비밀번호와 토큰이 암호화되지 않은 채 오가고, 서버를 껐다 켜면 주소가 바뀔 수 있음. 도메인, 고정 IP, 인증서가 필요함.
 - **DB 백업 없음**: DB가 서버 안의 컨테이너(`pgdata` 볼륨)라서 서버나 볼륨이 사라지면 데이터도 사라짐. `pg_dump`를 주기적으로 실행해 서버 밖에 보관하는 작업이 필요함.
 - **개발 DB와 Compose DB의 버전이 다를 수 있음**: Compose는 PostgreSQL 16으로 고정했지만, 개발용 컨테이너를 `latest`로 만들었다면 버전이 다름. 위 `docker run` 예시는 16으로 맞춤.
