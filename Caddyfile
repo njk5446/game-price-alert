@@ -1,0 +1,6 @@
+# {$DOMAIN}은 .env의 DOMAIN 값 (예: 이름.duckdns.org)
+# 이 주소로 오는 요청에 Caddy가 Let's Encrypt 인증서를 자동으로 받아 갱신하고, HTTP 요청은 HTTPS로 돌려보냄
+# 받은 요청은 기존 frontend(Nginx)로 그대로 넘김: /api는 Nginx가 백엔드로 넘기는 기존 구성 유지
+{$DOMAIN} {
+	reverse_proxy frontend:80
+}
