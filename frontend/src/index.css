@@ -1844,6 +1844,7 @@ code {
 
 .history-table .num {
   text-align: right;
+  white-space: nowrap; /* 가격, 할인율, 기간은 글자 중간에서 줄이 바뀌지 않게 */
 }
 
 .history-table th:nth-child(n + 2) {
@@ -1871,6 +1872,34 @@ code {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 좁은 화면: 칸 여백과 글자를 줄이고, 최저가 배지는 가격 위 줄로 올려 칸이 비좁아 글자가 깨지지 않게 함 */
+@media (max-width: 600px) {
+  .history-table {
+    font-size: 13px;
+  }
+
+  .history-table th,
+  .history-table td {
+    padding: 10px 8px;
+  }
+
+  .history-badge {
+    margin-right: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+}
+
+/* 아주 좁은 화면(폰 세로)에서만 배지를 가격 위 줄로 올림: 그보다 넓으면 가격 옆에 한 줄로 두어 줄 높이가 커지지 않게 함 */
+@media (max-width: 420px) {
+  .history-badge {
+    display: block;
+    width: fit-content;
+    margin: 0 0 3px auto;
+  }
 }
 
 .history-more {
@@ -2191,6 +2220,17 @@ code {
 .history-summary {
   margin: 0 0 10px;
   font-size: 13px;
+}
+
+/* 요약은 항목 단위(정가, 할인 횟수 등)로만 줄이 바뀌고, 항목 안의 글자와 날짜는 쪼개지지 않게 함 */
+.history-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.history-summary span {
+  white-space: nowrap;
 }
 
 .history-summary strong {

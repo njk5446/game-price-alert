@@ -186,8 +186,10 @@ export default function GameDetail() {
                         <h2>가격 이력</h2>
                         {sales.length > 0 && (
                             <p className="history-summary">
-                                {regular != null && <>정가 <strong>{formatPrice(regular)}</strong> · </>}
-                                할인 <strong>{sales.length}회</strong> · 평균 할인율 <strong>-{avgCut}%</strong> · 마지막 할인 <strong>{formatDate(sales[0].changedAt)}</strong>
+                                {regular != null && <span>정가 <strong>{formatPrice(regular)}</strong></span>}
+                                <span>할인 <strong>{sales.length}회</strong></span>
+                                <span>평균 할인율 <strong>-{avgCut}%</strong></span>
+                                <span>마지막 할인 <strong>{formatDate(sales[0].changedAt)}</strong></span>
                             </p>
                         )}
                         {saleRows.length === 0 ? (
