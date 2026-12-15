@@ -61,6 +61,7 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                 />
+                <Link to="/forgot-password" className="auth-forgot">비밀번호를 잊으셨나요?</Link>
             </div>
 
             <button type="submit" className="auth-submit" disabled={!email || !password || submitting}>

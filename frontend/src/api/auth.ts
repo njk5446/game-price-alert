@@ -42,3 +42,17 @@ export async function getMe(): Promise<Me> {
 
 // 회원 탈퇴: 비밀번호를 다시 확인한 뒤 계정, 찜, 알림 기록을 삭제함 (DELETE는 본문을 data로 보내야 함)
 export const deleteAccount = (password: string) => client.delete('/account', { data: { password } })
+
+
+// 비밀번호 재설정 1단계: 인증번호 발송 (가입된 이메일인지와 상관없이 항상 같은 성공 응답을 받음)
+export const sendResetCode = (email: string) => client.post('/auth/password-reset/send-code', { email })
+
+// 비밀번호 재설정 2단계: 인증번호 확인. 맞으면 3단계에서 쓸 일회용 토큰을 돌려줌
+export async function verifyResetCode(email: string, code: string): Promise<string> {
+    const res = await client.post<{ resetToken: string }>('/auth/password-reset/verify-code', { email, code })
+    return res.data.resetToken
+}
+
+// 비밀번호 재설정 3단계: 2단계에서 받은 토큰과 새 비밀번호를 보냄
+export const resetPassword = (email: string, resetToken: string, newPassword: string) =>
+    client.post('/auth/password-reset', { email, resetToken, newPassword })
