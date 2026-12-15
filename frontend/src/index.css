@@ -1888,8 +1888,9 @@ code {
 
   .history-badge {
     margin-right: 6px;
-    padding: 1px 6px;
-    font-size: 10px;
+    padding: 0 5px;
+    font-size: 9px;
+    line-height: 16px;
   }
 }
 

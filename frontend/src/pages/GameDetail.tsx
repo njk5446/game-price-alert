@@ -100,6 +100,8 @@ export default function GameDetail() {
     // 구매 판단 한 줄: 지금 가격이 역대 최저가와 얼마나 차이 나는지
     const cur = game.currentPrice
     const lowest = lowAll?.value ?? null
+    // 역대 최저가와 같은 가격이 여러 번 있으면 가장 최근 한 곳에만 강조 (전부 칠하면 강조의 의미가 없어지고, 차트의 금색 점과도 같은 기준)
+    const lowestAt = lowest == null ? null : (saleRows.find(({ item }) => item.price === lowest)?.item.changedAt ?? null)
     let verdict: { text: string; best: boolean } | null = null
     if (cur != null && lowest != null) {
         verdict = cur <= lowest
@@ -107,7 +109,7 @@ export default function GameDetail() {
             : { text: `역대 최저가보다 ${formatPrice(cur - lowest)} 비싸요`, best: false }
     }
 
-    // 이력 요약: 할인한 기록만 모아 횟수, 평균 할인율, 마지막 할인 날짜
+    // 이력 요약: 할인한 기록만 모아 횟수, 평균 할인율, 최근 할인 날짜
     const sales = latest.filter((item) => (item.discountRate ?? 0) > 0)
     const avgCut = sales.length > 0 ? Math.round(sales.reduce((sum, item) => sum + (item.discountRate ?? 0), 0) / sales.length) : 0
 
@@ -189,7 +191,7 @@ export default function GameDetail() {
                                 {regular != null && <span>정가 <strong>{formatPrice(regular)}</strong></span>}
                                 <span>할인 <strong>{sales.length}회</strong></span>
                                 <span>평균 할인율 <strong>-{avgCut}%</strong></span>
-                                <span>마지막 할인 <strong>{formatDate(sales[0].changedAt)}</strong></span>
+                                <span>최근 할인 <strong>{formatDate(sales[0].changedAt)}</strong></span>
                             </p>
                         )}
                         {saleRows.length === 0 ? (
@@ -206,10 +208,10 @@ export default function GameDetail() {
                                 </thead>
                                 <tbody>
                                     {rows.map(({ item, end }) => (
-                                        <tr key={item.changedAt} className={item.price != null && item.price === lowest ? 'lowest' : undefined}>
+                                        <tr key={item.changedAt} className={item.changedAt === lowestAt ? 'lowest' : undefined}>
                                             <td>{formatRange(item.changedAt, end)}</td>
                                             <td className="num strong">
-                                                {item.price != null && item.price === lowest && <span className="history-badge">역대 최저가</span>}
+                                                {item.changedAt === lowestAt && <span className="history-badge">역대 최저가</span>}
                                                 {item.price != null ? formatPrice(item.price) : '-'}
                                             </td>
                                             <td className="num">-{item.discountRate}%</td>
