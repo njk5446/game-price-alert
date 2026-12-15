@@ -10,7 +10,7 @@ import type { Watchlist } from '../api/watchlist'
 import PriceChart from '../components/PriceChart'
 import WatchModal from '../components/WatchModal'
 import { ErrorState, Loading } from '../components/Status'
-import { discountTier, durationDays, flagLabel, formatDate, formatPrice, formatRange, saleEndInfo } from '../format'
+import { discountTier, durationDays, flagLabel, formatDate, formatFullDate, formatPrice, formatRange, saleEndInfo } from '../format'
 
 // 이력을 처음에 몇 줄까지 보여 줄지
 const HISTORY_PREVIEW = 5
@@ -268,7 +268,7 @@ function SaleEnd({ endsAt, now }: { endsAt: string; now: number }) {
                 <path d="M12 9v4l2.5 2M9 2h6" />
             </svg>
             <strong>{info.label}</strong>
-            {!info.expired && <span>{formatDate(endsAt)}까지</span>}
+            {!info.expired && <span>{formatFullDate(endsAt)}까지</span>}
         </p>
     )
 }

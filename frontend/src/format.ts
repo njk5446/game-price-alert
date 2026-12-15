@@ -24,8 +24,14 @@ export function discountTier(rate: number): 'low' | 'mid' | 'high' | 'max' {
     return 'low'
 }
 
-// 날짜: 2026-12-07T18:23:20Z → 2026.12.07 (보는 사람의 시간대 기준)
+// 날짜: 2026-12-07T18:23:20Z → 26.12.07 (보는 사람의 시간대 기준). 연도는 두 자리로 줄여 좁은 화면에서도 한 줄에 들어가게 함
 export function formatDate(iso: string | null | undefined): string {
+    const full = formatFullDate(iso)
+    return full === '-' ? full : full.slice(2)
+}
+
+// 연도를 네 자리로 보여 주는 날짜 (2026.12.07): 할인 종료일처럼 연도를 분명히 알려야 하는 곳에서 씀
+export function formatFullDate(iso: string | null | undefined): string {
     if (!iso) return '-'
     const d = new Date(iso)
     if (Number.isNaN(d.getTime())) return '-'
@@ -52,7 +58,7 @@ export function formatRange(startIso: string, endIso: string | null): string {
     const start = formatDate(startIso)
     if (!endIso) return `${start} ~ 진행 중`
     const end = formatDate(endIso)
-    return `${start} ~ ${end.slice(0, 4) === start.slice(0, 4) ? end.slice(5) : end}`
+    return `${start} ~ ${end.slice(0, 2) === start.slice(0, 2) ? end.slice(3) : end}`
 }
 
 // 할인이 며칠 이어졌는지: 끝나지 않았으면 지금까지 (최소 1일)
