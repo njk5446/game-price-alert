@@ -1,8 +1,8 @@
 package com.dymun.pricealert.pricecheck;
 
-import com.dymun.pricealert.notification.NotificationService;
-import com.dymun.pricealert.watchlist.Watchlist;
-import com.dymun.pricealert.watchlist.WatchlistRepository;
+import com.dymun.pricealert.notification.service.NotificationService;
+import com.dymun.pricealert.watchlist.entity.Watchlist;
+import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

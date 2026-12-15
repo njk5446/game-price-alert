@@ -1,7 +1,7 @@
 package com.dymun.pricealert.pricecheck;
 
-import com.dymun.pricealert.watchlist.Watchlist;
-import com.dymun.pricealert.watchlist.WatchlistRepository;
+import com.dymun.pricealert.watchlist.entity.Watchlist;
+import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
 import com.dymun.pricealert.external.itad.ItadClient;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import lombok.RequiredArgsConstructor;

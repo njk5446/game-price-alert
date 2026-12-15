@@ -1,7 +1,7 @@
 package com.dymun.pricealert.global.security;
 
-import com.dymun.pricealert.user.CustomUserDetails;
-import com.dymun.pricealert.user.CustomUserDetailsService;
+import com.dymun.pricealert.user.security.CustomUserDetails;
+import com.dymun.pricealert.user.service.CustomUserDetailsService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

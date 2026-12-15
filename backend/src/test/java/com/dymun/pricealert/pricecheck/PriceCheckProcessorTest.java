@@ -1,10 +1,10 @@
 package com.dymun.pricealert.pricecheck;
 
 import com.dymun.pricealert.game.Game;
-import com.dymun.pricealert.notification.NotificationService;
-import com.dymun.pricealert.user.User;
-import com.dymun.pricealert.watchlist.Watchlist;
-import com.dymun.pricealert.watchlist.WatchlistRepository;
+import com.dymun.pricealert.notification.service.NotificationService;
+import com.dymun.pricealert.user.entity.User;
+import com.dymun.pricealert.watchlist.entity.Watchlist;
+import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
