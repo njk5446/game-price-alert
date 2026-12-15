@@ -16,6 +16,7 @@ export interface WatchTarget {
     title: string
     boxart: string | null
     currentPrice: number | null
+    regularPrice?: number | null // 정가(할인 전 가격): 있으면 정가를 100%로 하는 슬라이더를 보여 줌
 }
 
 interface Props {
@@ -24,22 +25,15 @@ interface Props {
     existing?: Watchlist // 이미 찜한 게임이면 그 찜 정보: 새로 찜하는 대신 목표가 수정과 찜 삭제를 보여 줌
     onChange: (itadId: string, item: Watchlist | null) => void // 찜 추가/수정(item) 또는 삭제(null)를 목록에 알림 (하트 표시 갱신용)
     onClose: () => void
-    lowestPrice?: number | null // 역대 최저가: 있으면 "역대 최저가로" 빠른 선택을 보여 줌
     startWithDelete?: boolean // true면 삭제 확인 화면으로 바로 시작 (목록의 X 버튼에서 열 때)
 }
 
 const MAX_PRICE = 10_000_000 // 터무니없이 큰 값 방지
-
-// 목표가 빠른 선택: 현재가에서 10, 20, 30% 내린 값(10원 단위로 내림)과 역대 최저가. 현재가보다 낮은 것만 보여 줌
-function quickTargets(current: number, lowest: number | null) {
-    const list = [10, 20, 30].map((p) => ({ label: `-${p}%`, value: Math.floor((current * (100 - p)) / 100 / 10) * 10 }))
-    if (lowest != null) list.push({ label: '역대 최저가', value: lowest })
-    return list.filter((q, i, arr) => q.value > 0 && q.value < current && arr.findIndex((o) => o.value === q.value) === i)
-}
+const PRICE_UNIT = 10 // 슬라이더로 만든 금액은 10원 단위로 내림 (예: 3,157원 → 3,150원)
 
 // 찜 모달: 하나의 창에서 찜하기, 목표가 수정, 찜 삭제를 모두 처리함
 // 목표가는 새로 찜할 때는 현재가, 이미 찜했을 때는 기존 목표가를 기본값으로 채워서 입력을 줄임
-export default function WatchModal({ game, loggedIn, existing, onChange, onClose, lowestPrice = null, startWithDelete = false }: Props) {
+export default function WatchModal({ game, loggedIn, existing, onChange, onClose, startWithDelete = false }: Props) {
     const [price, setPrice] = useState(() => {
         if (existing) return String(existing.targetPrice)
         return game.currentPrice != null ? String(game.currentPrice) : ''
@@ -57,6 +51,16 @@ export default function WatchModal({ game, loggedIn, existing, onChange, onClose
 
     const amount = Number(price)
     const valid = price !== '' && Number.isInteger(amount) && amount > 0 && amount <= MAX_PRICE
+    // 슬라이더용: 정가를 100%로 보고 입력값과 현재가가 각각 몇 % 위치인지 계산 (올리든 내리든 정가 안에서 자유롭게 정함)
+    const regularPrice = game.regularPrice != null && game.regularPrice > 0 ? game.regularPrice : null
+    const percentOfRegular = (value: number) => Math.round((value / (regularPrice as number)) * 100)
+    const sliderPercent = valid && regularPrice != null ? Math.min(100, percentOfRegular(amount)) : regularPrice != null && game.currentPrice != null ? Math.min(100, percentOfRegular(game.currentPrice)) : 0
+    const sliderLabel =
+        regularPrice == null
+            ? ''
+            : valid && amount > regularPrice
+              ? `정가(${formatPrice(regularPrice)})보다 높은 금액이에요`
+              : `정가(${formatPrice(regularPrice)})의 ${valid ? percentOfRegular(amount) : sliderPercent}%${game.currentPrice != null ? ` · 현재가는 ${percentOfRegular(game.currentPrice)}%` : ''}`
     const changed = !existing || amount !== existing.targetPrice // 기존 목표가와 같으면 수정 버튼을 막음
 
     // 서버 호출 공통 처리: 중복 클릭 방지, 실패하면 서버가 준 이유를 창 안에 보여 줌
@@ -158,13 +162,40 @@ export default function WatchModal({ game, loggedIn, existing, onChange, onClose
                                 setError('')
                             }}
                         />
-                        {game.currentPrice != null && (
-                            <div className="quick-targets" aria-label="목표가 빠른 선택">
-                                {quickTargets(game.currentPrice, lowestPrice).map((q) => (
-                                    <button key={q.label} type="button" className={`quick-chip${price === String(q.value) ? ' active' : ''}`} onClick={() => { setPrice(String(q.value)); setError('') }}>
-                                        {q.label}
-                                    </button>
-                                ))}
+                        {/* 슬라이더(정가를 알 때만)와 현재가 되돌리기 배지를 한 줄에 둠. 정가를 모르는 찜 목록 화면에서는 배지만 보임 */}
+                        {(regularPrice != null || game.currentPrice != null) && (
+                            <div className="discount-slider">
+                                <div className="slider-row">
+                                    {regularPrice != null && (
+                                        <input
+                                            type="range"
+                                            min={0}
+                                            max={100}
+                                            step={1}
+                                            value={sliderPercent}
+                                            aria-label="정가 대비 목표가 비율"
+                                            onChange={(e) => {
+                                                const percent = Number(e.target.value)
+                                                const next = Math.max(PRICE_UNIT, Math.floor((regularPrice * percent) / 100 / PRICE_UNIT) * PRICE_UNIT)
+                                                setPrice(String(next))
+                                                setError('')
+                                            }}
+                                        />
+                                    )}
+                                    {game.currentPrice != null && (
+                                        <button
+                                            type="button"
+                                            className="reset-badge"
+                                            title="현재가로 초기화"
+                                            aria-label="현재가로 초기화"
+                                            disabled={price === String(game.currentPrice)}
+                                            onClick={() => { setPrice(String(game.currentPrice)); setError('') }}
+                                        >
+                                            ↺ 현재가
+                                        </button>
+                                    )}
+                                </div>
+                                {regularPrice != null && <p className="discount-label">{sliderLabel}</p>}
                             </div>
                         )}
                         <p className={`modal-message ${error || (price !== '' && !valid) ? 'error' : 'muted'}`} role="status">

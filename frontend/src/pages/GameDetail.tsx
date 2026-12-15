@@ -10,10 +10,10 @@ import type { Watchlist } from '../api/watchlist'
 import PriceChart from '../components/PriceChart'
 import WatchModal from '../components/WatchModal'
 import { ErrorState, Loading } from '../components/Status'
-import { discountTier, flagLabel, formatDate, formatPrice, saleEndInfo } from '../format'
+import { discountTier, durationDays, flagLabel, formatDate, formatPrice, formatRange, saleEndInfo } from '../format'
 
 // 이력을 처음에 몇 줄까지 보여 줄지
-const HISTORY_PREVIEW = 8
+const HISTORY_PREVIEW = 5
 
 export default function GameDetail() {
     const { itadId } = useParams() // 주소의 /games/:itadId 부분
@@ -91,7 +91,11 @@ export default function GameDetail() {
     if (lowYear) lows.push({ label: '최근 1년 최저가', ...lowYear })
     if (lowMonths3) lows.push({ label: '최근 3개월 최저가', ...lowMonths3 })
 
-    const rows = showAll ? latest : latest.slice(0, HISTORY_PREVIEW)
+    // 할인 한 번을 한 줄로: 이력은 가격이 바뀔 때마다 한 건이라 "할인 시작"과 "원래 가격으로 복귀"가 따로 있음
+    // 할인 기록만 남기고, 바로 다음(더 최근) 기록의 시점을 그 할인이 끝난 때로 봄 (없으면 아직 진행 중)
+    const saleRows = latest.flatMap((item, i) => ((item.discountRate ?? 0) > 0 ? [{ item, end: i > 0 ? latest[i - 1].changedAt : null }] : []))
+
+    const rows = showAll ? saleRows : saleRows.slice(0, HISTORY_PREVIEW)
 
     // 구매 판단 한 줄: 지금 가격이 역대 최저가와 얼마나 차이 나는지
     const cur = game.currentPrice
@@ -182,32 +186,40 @@ export default function GameDetail() {
                         <h2>가격 이력</h2>
                         {sales.length > 0 && (
                             <p className="history-summary">
+                                {regular != null && <>정가 <strong>{formatPrice(regular)}</strong> · </>}
                                 할인 <strong>{sales.length}회</strong> · 평균 할인율 <strong>-{avgCut}%</strong> · 마지막 할인 <strong>{formatDate(sales[0].changedAt)}</strong>
                             </p>
                         )}
-                        <table className="history-table">
-                            <thead>
-                                <tr>
-                                    <th>날짜</th>
-                                    <th>판매가</th>
-                                    <th>정가</th>
-                                    <th>할인</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.map((item) => (
-                                    <tr key={item.changedAt}>
-                                        <td>{formatDate(item.changedAt)}</td>
-                                        <td className="num strong">{item.price != null ? formatPrice(item.price) : '-'}</td>
-                                        <td className="num">{item.regularPrice != null ? formatPrice(item.regularPrice) : '-'}</td>
-                                        <td className="num">{item.discountRate ? `-${item.discountRate}%` : '-'}</td>
+                        {saleRows.length === 0 ? (
+                            <p className="history-summary">아직 할인 기록이 없어요</p>
+                        ) : (
+                            <table className="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>할인 기간</th>
+                                        <th>판매가</th>
+                                        <th>할인</th>
+                                        <th>기간</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                        {latest.length > HISTORY_PREVIEW && (
+                                </thead>
+                                <tbody>
+                                    {rows.map(({ item, end }) => (
+                                        <tr key={item.changedAt} className={item.price != null && item.price === lowest ? 'lowest' : undefined}>
+                                            <td>{formatRange(item.changedAt, end)}</td>
+                                            <td className="num strong">
+                                                {item.price != null && item.price === lowest && <span className="history-badge">역대 최저가</span>}
+                                                {item.price != null ? formatPrice(item.price) : '-'}
+                                            </td>
+                                            <td className="num">-{item.discountRate}%</td>
+                                            <td className="num">{durationDays(item.changedAt, end, now)}일{end === null ? '째' : ''}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                        {saleRows.length > HISTORY_PREVIEW && (
                             <button type="button" className={`history-more${showAll ? ' open' : ''}`} onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
-                                {showAll ? '접기' : `전체 ${latest.length}건 보기`}
+                                {showAll ? '접기' : `할인 ${saleRows.length}건 모두 보기`}
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                     <path d="M6 9l6 6 6-6" />
                                 </svg>
@@ -219,8 +231,7 @@ export default function GameDetail() {
 
             {modalOpen && (
                 <WatchModal
-                    game={game}
-                    lowestPrice={lowest}
+                    game={{ ...game, regularPrice: regular }}
                     loggedIn={me != null}
                     existing={watch ?? undefined}
                     onChange={(_, item) => setWatch(item)}

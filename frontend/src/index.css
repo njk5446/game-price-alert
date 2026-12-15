@@ -1856,6 +1856,23 @@ code {
 }
 
 /* 표 아래에 붙은 펼치기 줄: 표의 일부처럼 보이게 가로로 꽉 채우고 글자는 청록, 화살표는 펼치면 뒤집힘 */
+/* 최저가였던 할인 줄: 행 전체를 테마색으로 칠하고, 색을 못 보는 사람을 위해 "최저가" 글자 배지도 함께 붙임 */
+.history-table tr.lowest td {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.history-table tr.lowest .strong {
+  color: var(--accent);
+}
+.history-badge {
+  margin-right: 8px;
+  padding: 2px 7px;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .history-more {
   display: flex;
   align-items: center;
@@ -2195,50 +2212,75 @@ code {
   gap: 6px;
 }
 
-.chart-legend .dot {
-  width: 8px;
-  height: 8px;
+
+.chart-legend .bar {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+.chart-legend .bar.teal {
+  background: #2dd4bf;
+}
+.chart-legend .ring {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #f3f4f6;
   border-radius: 50%;
-}
-
-.chart-legend .gold {
   background: #fbbf24;
+  box-sizing: border-box;
 }
-
 .chart-legend .dash {
   width: 16px;
   border-top: 2px dashed #ff4fa8;
 }
-
-/* 찜 모달: 목표가 빠른 선택 */
-.quick-targets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+.chart-legend .dash.gray {
+  border-top-color: #9ca3af;
 }
 
-.quick-chip {
-  padding: 6px 12px;
+/* 찜 모달: 목표가 빠른 선택 */
+/* 목표가 슬라이더: 현재가 대비 할인율 */
+.discount-slider {
+  margin-top: 14px;
+}
+.discount-slider input[type="range"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.slider-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.slider-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+/* 현재가로 되돌리는 작은 배지 */
+.reset-badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  transition: border-color 0.15s, color 0.15s;
 }
-
-.quick-chip:hover {
+.reset-badge:hover:not(:disabled) {
   border-color: var(--accent-border);
   color: var(--accent);
 }
-
-.quick-chip.active {
-  border-color: var(--accent-border);
-  background: var(--accent-bg);
-  color: var(--accent);
+.reset-badge:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.discount-label {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text);
 }
 
 /* 모바일: 찜 버튼을 화면 아래에 고정 (엄지로 누르기 쉽게) */

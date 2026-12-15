@@ -46,3 +46,17 @@ export function saleEndInfo(iso: string, now: number): { label: string; urgent: 
     if (msLeft < 86_400_000) return { label: hoursLeft <= 1 ? '1시간 안에 종료' : `${hoursLeft}시간 뒤 종료`, urgent: true, expired: false }
     return { label: `${daysLeft}일 뒤 종료`, urgent: daysLeft <= 3, expired: false }
 }
+
+// 할인 기간 표시: 시작일 ~ 끝난 날 (끝이 없으면 진행 중). 끝난 날이 시작과 같은 해면 연도를 생략함
+export function formatRange(startIso: string, endIso: string | null): string {
+    const start = formatDate(startIso)
+    if (!endIso) return `${start} ~ 진행 중`
+    const end = formatDate(endIso)
+    return `${start} ~ ${end.slice(0, 4) === start.slice(0, 4) ? end.slice(5) : end}`
+}
+
+// 할인이 며칠 이어졌는지: 끝나지 않았으면 지금까지 (최소 1일)
+export function durationDays(startIso: string, endIso: string | null, now: number): number {
+    const end = endIso ? new Date(endIso).getTime() : now
+    return Math.max(1, Math.round((end - new Date(startIso).getTime()) / 86_400_000))
+}

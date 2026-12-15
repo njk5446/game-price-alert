@@ -1,39 +1,45 @@
 import { useState } from 'react'
 import { Line } from 'react-chartjs-2'
-import {
-    Chart as ChartJS,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Filler,
-    Tooltip,
-} from 'chart.js'
-import type { ScriptableContext } from 'chart.js'
+import { Chart as ChartJS, LinearScale, PointElement, LineElement, Tooltip } from 'chart.js'
+import type { Plugin } from 'chart.js'
 import type { PriceHistoryItem } from '../api/games'
-import { formatDate, formatPrice } from '../format'
+import { formatDate, formatPrice, formatRange } from '../format'
 
 // chart.js는 쓸 부품을 먼저 등록해야 함
-ChartJS.register(LinearScale, PointElement, LineElement, Filler, Tooltip)
+ChartJS.register(LinearScale, PointElement, LineElement, Tooltip)
 
 interface Props {
     history: PriceHistoryItem[]
-    targetPrice?: number | null // 내 목표가: 있으면 점선으로 그어 현재 가격과의 거리를 보여 줌
+    targetPrice?: number | null // 내 목표가: 있으면 점선으로 그어 할인가와의 거리를 보여 줌
 }
 
 // 보여 줄 기간 (일 수, null이면 전체)
+// 기본은 전체: 할인가 점만 잇기 때문에 길어도 읽기 쉽고, 역대 최저가가 기간 밖으로 밀려 안 보이는 일을 막음
 const RANGES = [
     { label: '3개월', days: 90 },
     { label: '1년', days: 365 },
     { label: '전체', days: null },
 ] as const
+const DEFAULT_DAYS = null
 
 const TEAL = '#2dd4bf'
-const GOLD = '#fbbf24'
+const GRAY = '#9ca3af' // 정가 기준선: 어두운 배경에서도 눈에 띄도록 밝은 회색
+const GOLD = '#fbbf24' // 역대 최저가: 민트 선 위에서 확실히 구분되는 색
+const WHITE = '#f3f4f6'
 const PINK = '#ff4fa8'
 const DAY = 24 * 60 * 60 * 1000
 
+// 할인 한 번: 할인이 시작된 시점의 판매가 (끝은 툴팁의 기간 표시에 씀)
+interface Sale {
+    start: number
+    end: number
+    price: number
+    rate: number
+    ongoing: boolean
+}
+
 export default function PriceChart({ history, targetPrice = null }: Props) {
-    const [days, setDays] = useState<number | null>(null)
+    const [days, setDays] = useState<number | null>(DEFAULT_DAYS)
     const [now] = useState(() => Date.now()) // 기간 계산의 기준 시각: 렌더마다 바뀌지 않게 처음 한 번만 정함
 
     // 가격이 없는 항목은 빼고 오래된 순으로 정렬
@@ -43,65 +49,96 @@ export default function PriceChart({ history, targetPrice = null }: Props) {
 
     if (all.length === 0) return <p className="status-hint">가격 이력이 없어요.</p>
 
-    // 고른 기간만 보여 줌. 기간 시작 전의 마지막 가격은 그 시점까지 이어진 가격이라 함께 남김
-    const since = days == null ? 0 : now - days * DAY
-    const firstInRange = all.findIndex((item) => new Date(item.changedAt).getTime() >= since)
-    const startIndex = firstInRange === -1 ? all.length - 1 : Math.max(0, firstInRange - 1)
-    const points = all.slice(startIndex)
+    const since = days == null ? new Date(all[0].changedAt).getTime() : now - days * DAY
 
-    // 가장 낮았던 지점(보이는 기간 안)을 금색 큰 점으로 표시
-    // 같은 최저가가 여러 번 있으면 가장 최근 한 곳에만 찍음 (전부 찍으면 점이 줄줄이 늘어서 지저분함)
-    const minPrice = Math.min(...points.map((item) => item.price as number))
-    const minIndex = points.map((item) => item.price).lastIndexOf(minPrice)
+    // 정가로 돌아간 구간은 선에서 빼고, 할인한 가격끼리만 이어서 그림
+    // 정가가 선에 섞이면 정가와 할인가를 오가는 사각파가 되어서 할인가의 흐름이 묻힘 (정가는 위쪽 점선으로 따로 보여 줌)
+    const sales: Sale[] = []
+    all.forEach((item, i) => {
+        const rate = item.discountRate ?? 0
+        if (rate <= 0) return
+        const start = new Date(item.changedAt).getTime()
+        const end = i + 1 < all.length ? new Date(all[i + 1].changedAt).getTime() : now
+        if (end < since) return // 보이는 기간보다 이전에 끝난 할인
+        sales.push({ start: Math.max(start, since), end, price: item.price as number, rate, ongoing: i + 1 >= all.length })
+    })
 
-    // 가로축을 "기록 순서"가 아닌 실제 시간으로 둠: 같은 가격이 오래 유지된 기간이 그만큼 길게 보임
-    // 계단형으로 그림: 가격은 바뀌는 순간에만 변하고 그 사이에는 그대로이므로, 점과 점을 비스듬히 잇지 않음
-    // 마지막 가격은 오늘까지 이어진 것이라 오늘 위치에 점을 하나 더 둠
-    // 기간 시작 전에 바뀐 가격(함께 남긴 직전 가격)은 기간 시작 위치에서부터 그림
-    const clampStart = (t: number) => (days == null ? t : Math.max(t, since))
-    const xy = points.map((item) => ({ x: clampStart(new Date(item.changedAt).getTime()), y: item.price as number }))
-    const last = xy[xy.length - 1]
-    if (last.x < now) xy.push({ x: now, y: last.y })
-    const startX = xy[0].x
+    // 정가: 가장 최근 기록의 정가 (위쪽 점선)
+    const regular = [...all].reverse().find((item) => item.regularPrice != null)?.regularPrice ?? null
 
+    // 보이는 기간의 최저 할인가를 큰 금색 점으로 표시 (같은 가격이면 가장 최근 한 곳)
+    // 이름은 탭에 맞춤: 전체 탭만 "역대 최저가", 1년과 3개월 탭은 카드와 같은 "최근 1년 최저가"처럼 기간을 붙임
+    const rangeLow = sales.length > 0 ? Math.min(...sales.map((s) => s.price)) : null
+    const minIndex = sales.map((s) => s.price).lastIndexOf(rangeLow ?? -1)
+    const hasLow = minIndex !== -1
+    const rangeName = RANGES.find((r) => r.days === days)?.label
+    const lowLabel = days == null ? '역대 최저가' : `최근 ${rangeName} 최저가`
+
+    // 차트 위에 직접 쓰는 글자: 범례를 찾아보지 않아도 정가와 가장 낮았던 할인이 바로 눈에 들어오게 함
+    const startX = since
+    const labelPlugin: Plugin<'line'> = {
+        id: 'priceLabels',
+        afterDatasetsDraw(chart) {
+            const { ctx, chartArea } = chart
+            ctx.save()
+            ctx.font = '600 12px sans-serif'
+            // 정가: 점선 바로 위, 오른쪽 끝
+            if (regular != null) {
+                const line = chart.getDatasetMeta(1).data[0]
+                if (line) {
+                    ctx.fillStyle = GRAY
+                    ctx.textAlign = 'right'
+                    ctx.fillText(`정가 ${formatPrice(regular)}`, chartArea.right, line.y - 6)
+                }
+            }
+            // 역대 최저가: 점 위에 가격. 오른쪽 가장자리에 가까우면 글자가 잘리지 않게 오른쪽 정렬
+            const point = hasLow ? chart.getDatasetMeta(0).data[minIndex] : null
+            if (point) {
+                // 선과 겹쳐도 읽히도록 어두운 바탕과 금색 테두리의 알약 모양 상자 위에 씀
+                const text = `${lowLabel} ${formatPrice(rangeLow ?? 0)}`
+                const w = ctx.measureText(text).width + 16
+                const h = 22
+                // 오른쪽 가장자리에 가까우면 상자가 잘리지 않게 안쪽으로 당김
+                const x = Math.min(Math.max(point.x - w / 2, chartArea.left), chartArea.right - w)
+                const y = point.y - 18 - h
+                ctx.fillStyle = 'rgba(14, 15, 20, 0.95)'
+                ctx.strokeStyle = GOLD
+                ctx.lineWidth = 1
+                ctx.beginPath()
+                ctx.roundRect(x, y, w, h, 11)
+                ctx.fill()
+                ctx.stroke()
+                ctx.fillStyle = GOLD
+                ctx.textAlign = 'center'
+                ctx.textBaseline = 'middle'
+                ctx.fillText(text, x + w / 2, y + h / 2 + 0.5)
+            }
+            ctx.restore()
+        },
+    }
     const data = {
         datasets: [
             {
-                label: '판매가',
+                label: '할인가',
                 clip: false as const, // 그래프 영역 가장자리의 점이 잘리지 않게 함
-                data: xy,
-                stepped: 'before' as const, // chart.js에서 'before'는 "다음 점 직전에 꺾임"이라 이전 가격이 다음 변경 시점까지 이어짐 (이름과 달리 이쪽이 맞음)
+                data: sales.map((s) => ({ x: s.start, y: s.price })),
                 borderColor: TEAL,
                 borderWidth: 2,
-                pointRadius: xy.map((_, idx) => (idx === minIndex ? 6 : 0)),
-                pointHoverRadius: 5,
-                pointBackgroundColor: xy.map((_, idx) => (idx === minIndex ? GOLD : TEAL)),
-                pointBorderColor: xy.map((_, idx) => (idx === minIndex ? GOLD : TEAL)),
-                fill: true,
-                backgroundColor: (ctx: ScriptableContext<'line'>) => {
-                    const { ctx: c, chartArea } = ctx.chart
-                    if (!chartArea) return 'transparent'
-                    const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom)
-                    g.addColorStop(0, 'rgba(45, 212, 191, 0.28)')
-                    g.addColorStop(1, 'rgba(45, 212, 191, 0)')
-                    return g
-                },
+                tension: 0, // 직선으로 이음
+                pointRadius: sales.map((_, idx) => (idx === minIndex ? 10 : 3)),
+                pointHoverRadius: 7,
+                pointBackgroundColor: sales.map((_, idx) => (idx === minIndex ? GOLD : TEAL)),
+                pointBorderColor: sales.map((_, idx) => (idx === minIndex ? WHITE : TEAL)),
+                pointBorderWidth: sales.map((_, idx) => (idx === minIndex ? 3 : 0)),
+                fill: false,
             },
+            // 정가 기준선
+            ...(regular != null
+                ? [{ label: '정가', data: [{ x: startX, y: regular }, { x: now, y: regular }], borderColor: GRAY, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0, fill: false }]
+                : []),
             // 내 목표가 점선 (찜한 게임일 때만)
             ...(targetPrice != null
-                ? [
-                      {
-                          label: '내 목표가',
-                          data: [{ x: startX, y: targetPrice }, { x: now, y: targetPrice }],
-                          borderColor: PINK,
-                          borderWidth: 1.5,
-                          borderDash: [6, 5],
-                          pointRadius: 0,
-                          pointHoverRadius: 0,
-                          fill: false,
-                          backgroundColor: 'transparent',
-                      },
-                  ]
+                ? [{ label: '내 목표가', data: [{ x: startX, y: targetPrice }, { x: now, y: targetPrice }], borderColor: PINK, borderWidth: 1.5, borderDash: [6, 5], pointRadius: 0, pointHoverRadius: 0, fill: false }]
                 : []),
         ],
     }
@@ -110,59 +147,70 @@ export default function PriceChart({ history, targetPrice = null }: Props) {
         <div>
             <div className="range-tabs" role="group" aria-label="기간">
                 {RANGES.map((r) => (
-                    <button
-                        key={r.label}
-                        type="button"
-                        className={`range-tab${days === r.days ? ' active' : ''}`}
-                        onClick={() => setDays(r.days)}
-                    >
+                    <button key={r.label} type="button" className={`range-tab${days === r.days ? ' active' : ''}`} onClick={() => setDays(r.days)}>
                         {r.label}
                     </button>
                 ))}
             </div>
             <div className="chart-box">
-                <Line
-                    data={data}
-                    options={{
-                        maintainAspectRatio: false,
-                        // 그래프 가장자리에 걸린 점(오늘 위치의 금색 점 등)이 반쯤 잘리지 않게 바깥에 여백을 둠
-                        layout: { padding: { top: 8, right: 10, left: 4 } },
-                        interaction: { mode: 'nearest', axis: 'x', intersect: false },
-                        plugins: {
-                            tooltip: {
-                                displayColors: false,
-                                backgroundColor: '#0e0f14',
-                                borderColor: '#272a36',
-                                borderWidth: 1,
-                                titleColor: '#9ca3af',
-                                bodyColor: '#f3f4f6',
-                                padding: 10,
-                                filter: (item) => item.datasetIndex === 0, // 목표가 점선은 설명에 이미 있어서 툴팁에서 뺌
-                                callbacks: {
-                                    title: (items) => formatDate(new Date(items[0].parsed.x as number).toISOString()),
-                                    label: (item) => formatPrice(item.parsed.y),
+                {sales.length === 0 ? (
+                    <p className="status-hint">이 기간에는 할인이 없었어요.</p>
+                ) : (
+                    <Line
+                        data={data}
+                        key={days ?? "all"} // 기간이 바뀌면 차트를 새로 만듦: 아래 라벨 플러그인은 차트를 만들 때 한 번만 등록되어서, 그대로 두면 이전 기간의 글자가 남음
+                        plugins={[labelPlugin]}
+                        options={{
+                            maintainAspectRatio: false,
+                            layout: { padding: { top: 8, right: 10, left: 4 } },
+                            interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                            plugins: {
+                                tooltip: {
+                                    displayColors: false,
+                                    backgroundColor: '#0e0f14',
+                                    borderColor: '#272a36',
+                                    borderWidth: 1,
+                                    titleColor: '#9ca3af',
+                                    bodyColor: '#f3f4f6',
+                                    padding: 10,
+                                    filter: (item) => item.datasetIndex === 0, // 정가와 목표가 점선은 범례에 이미 있어서 툴팁에서 뺌
+                                    callbacks: {
+                                        title: (items) => {
+                                            const s = sales[items[0].dataIndex]
+                                            return formatRange(new Date(s.start).toISOString(), s.ongoing ? null : new Date(s.end).toISOString())
+                                        },
+                                        label: (item) => {
+                                            const s = sales[item.dataIndex]
+                                            return `${formatPrice(s.price)} (-${s.rate}%)`
+                                        },
+                                    },
                                 },
                             },
-                        },
-                        scales: {
-                            x: {
-                                type: 'linear',
-                                min: startX,
-                                max: now,
-                                grid: { display: false },
-                                ticks: { color: '#6b7280', maxTicksLimit: 6, maxRotation: 0, callback: (v) => formatDate(new Date(Number(v)).toISOString()) },
+                            scales: {
+                                x: {
+                                    type: 'linear',
+                                    min: startX,
+                                    max: now,
+                                    grid: { display: false },
+                                    ticks: { color: '#6b7280', maxTicksLimit: 6, maxRotation: 0, callback: (v) => formatDate(new Date(Number(v)).toISOString()) },
+                                },
+                                y: {
+                                    // 0원부터 그려서 정가 대비 할인 폭이 그대로 보이게 함
+                                    min: 0,
+                                    suggestedMax: regular != null ? Math.round(regular * 1.05) : undefined,
+                                    grid: { color: 'rgba(255,255,255,0.05)' },
+                                    border: { display: false },
+                                    ticks: { color: '#6b7280', callback: (v) => Number(v).toLocaleString('ko-KR') },
+                                },
                             },
-                            y: {
-                                grid: { color: 'rgba(255,255,255,0.05)' },
-                                border: { display: false },
-                                ticks: { color: '#6b7280', callback: (v) => Number(v).toLocaleString('ko-KR') },
-                            },
-                        },
-                    }}
-                />
+                        }}
+                    />
+                )}
             </div>
             <p className="chart-legend">
-                <span><i className="dot gold" />가장 낮았던 때</span>
+                <span><i className="bar teal" />할인가</span>
+                {hasLow && <span><i className="ring" />{lowLabel}</span>}
+                {regular != null && <span><i className="dash gray" />정가 {formatPrice(regular)}</span>}
                 {targetPrice != null && <span><i className="dash" />내 목표가 {formatPrice(targetPrice)}</span>}
             </p>
         </div>
