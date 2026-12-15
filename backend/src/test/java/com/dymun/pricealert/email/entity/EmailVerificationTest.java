@@ -17,7 +17,7 @@ class EmailVerificationTest {
     private static final Duration LOCK_FOR = Duration.ofMinutes(10);
 
     private EmailVerification newVerification() {
-        return new EmailVerification("a@example.com", "123456", SENT_AT, VALID_FOR);
+        return new EmailVerification("a@example.com", VerificationPurpose.SIGNUP, "123456", SENT_AT, VALID_FOR);
     }
 
     @Test

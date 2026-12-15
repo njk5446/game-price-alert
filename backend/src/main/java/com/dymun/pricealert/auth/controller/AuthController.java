@@ -7,6 +7,7 @@ import com.dymun.pricealert.auth.service.AuthService;
 import com.dymun.pricealert.email.service.EmailVerificationService;
 import com.dymun.pricealert.email.dto.SendCodeRequest;
 import com.dymun.pricealert.email.dto.VerifyCodeRequest;
+import com.dymun.pricealert.email.entity.VerificationPurpose;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -36,7 +37,7 @@ public class AuthController {
     @Operation(summary = "인증번호 확인", description = "받은 인증번호가 맞는지 확인하고, 맞으면 이메일 인증을 완료합니다.")
     @PostMapping("/verify-code")
     public void verifyCode(@Valid @RequestBody VerifyCodeRequest req) {
-        emailVerificationService.verifyCode(req.getEmail(), req.getCode());
+        emailVerificationService.verifyCode(req.getEmail(), req.getCode(), VerificationPurpose.SIGNUP);
     }
 
     @Operation(summary = "회원가입", description = "이메일과 비밀번호로 회원가입합니다.")

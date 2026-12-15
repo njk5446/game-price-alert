@@ -20,7 +20,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static com.dymun.pricealert.email.entity.VerificationPurpose.SIGNUP;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -52,20 +54,20 @@ class AuthServiceTest {
 
     @Test
     void 이메일_인증이_안_됐으면_가입할_수_없고_아무것도_저장하지_않는다() {
-        doThrow(new BadRequestException("이메일 인증이 필요합니다.")).when(emailVerificationService).checkVerified("a@example.com");
+        doThrow(new BadRequestException("이메일 인증이 필요합니다.")).when(emailVerificationService).checkVerified("a@example.com", SIGNUP);
 
         assertThatThrownBy(() -> authService.signUp("a@example.com", "Passw0rd!"))
                 .isInstanceOf(BadRequestException.class);
 
         verify(userRepository, never()).save(any());
-        verify(emailVerificationService, never()).remove(anyString());
+        verify(emailVerificationService, never()).remove(anyString(), eq(SIGNUP));
     }
 
     // 인증 확인은 비용이 큰 비밀번호 암호화보다 먼저 해야 함
 
     @Test
     void 인증_확인에_실패하면_비밀번호를_암호화하지_않는다() {
-        doThrow(new BadRequestException("이메일 인증이 필요합니다.")).when(emailVerificationService).checkVerified("a@example.com");
+        doThrow(new BadRequestException("이메일 인증이 필요합니다.")).when(emailVerificationService).checkVerified("a@example.com", SIGNUP);
 
         assertThatThrownBy(() -> authService.signUp("a@example.com", "Passw0rd!"))
                 .isInstanceOf(BadRequestException.class);
@@ -82,9 +84,9 @@ class AuthServiceTest {
 
         // 저장이 끝난 뒤에 삭제해야, 가입이 실패했을 때 인증이 함께 사라지지 않음
         InOrder inOrder = inOrder(emailVerificationService, userRepository);
-        inOrder.verify(emailVerificationService).checkVerified("a@example.com");
+        inOrder.verify(emailVerificationService).checkVerified("a@example.com", SIGNUP);
         inOrder.verify(userRepository).save(any(User.class));
-        inOrder.verify(emailVerificationService).remove("a@example.com");
+        inOrder.verify(emailVerificationService).remove("a@example.com", SIGNUP);
     }
 
     @Test
@@ -95,7 +97,7 @@ class AuthServiceTest {
                 .isInstanceOf(ConflictException.class);
 
         verify(userRepository, never()).save(any());
-        verify(emailVerificationService, never()).remove(anyString());
+        verify(emailVerificationService, never()).remove(anyString(), eq(SIGNUP));
     }
 
     @Test
@@ -107,7 +109,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.signUp("a@example.com", "Passw0rd!"))
                 .isInstanceOf(ConflictException.class);
 
-        verify(emailVerificationService, never()).remove(anyString());
+        verify(emailVerificationService, never()).remove(anyString(), eq(SIGNUP));
     }
 
     @Test
@@ -117,8 +119,8 @@ class AuthServiceTest {
 
         authService.signUp("  A@Example.COM ", "Passw0rd!");
 
-        verify(emailVerificationService).checkVerified("a@example.com");
-        verify(emailVerificationService).remove("a@example.com");
+        verify(emailVerificationService).checkVerified("a@example.com", SIGNUP);
+        verify(emailVerificationService).remove("a@example.com", SIGNUP);
     }
 
     @Test
@@ -137,6 +139,6 @@ class AuthServiceTest {
 
         authService.sendSignupCode("  A@Example.COM ");
 
-        verify(emailVerificationService).sendCode("a@example.com");
+        verify(emailVerificationService).sendCode("a@example.com", SIGNUP);
     }
 }

@@ -4,6 +4,7 @@ import com.dymun.pricealert.global.exception.BadRequestException;
 import com.dymun.pricealert.global.exception.TooManyRequestsException;
 import com.dymun.pricealert.global.util.EmailNormalizer;
 import com.dymun.pricealert.email.entity.EmailVerification;
+import com.dymun.pricealert.email.entity.VerificationPurpose;
 import com.dymun.pricealert.email.repository.EmailVerificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -13,7 +14,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-// 회원가입 전 이메일 인증
+// 이메일 인증번호 발급과 확인 (가입, 비밀번호 재설정 등 용도별로 기록을 따로 둠)
 // 트랜잭션 없이 순서만 조율: DB 저장(짧은 트랜잭션) → 메일 발송(외부 호출)
 // 번호를 먼저 DB에 확정한 뒤에 보내므로, 메일은 나갔는데 DB에는 번호가 없는 상태가 생기지 않음
 @Service
@@ -35,24 +36,24 @@ public class EmailVerificationService {
 
     // 인증번호 발송: 너무 자주 요청하면 거부
     // "이미 가입된 이메일인가"는 여기서 판단하지 않음: 사용자 정보는 user 쪽이 알고 있고, 이 서비스가 user를 참조하면 두 패키지가 서로를 부르게 됨 (UserService.sendSignupCode가 먼저 확인)
-    public void sendCode(String rawEmail) {
+    public void sendCode(String rawEmail, VerificationPurpose purpose) {
         String email = EmailNormalizer.normalize(rawEmail);
 
         // 1. 번호를 만들어 저장: 이미 기록이 있으면 같은 행을 새 번호로 갱신
         LocalDateTime now = LocalDateTime.now();
         String code = generateCode();
-        saveCode(email, code, now);
+        saveCode(email, purpose, code, now);
 
         // 2. 저장이 끝난 뒤에 메일 발송 (실패하면 MailException이 올라가고, 사용자는 간격 후 다시 요청)
         emailService.send(email, "[가격 알림] 이메일 인증번호", buildMessage(code));
     }
 
     // 번호 확인: 맞으면 인증 완료로 기록. 만료, 틀린 횟수 초과, 번호 불일치는 예외
-    public void verifyCode(String rawEmail, String inputCode) {
+    public void verifyCode(String rawEmail, String inputCode, VerificationPurpose purpose) {
         String email = EmailNormalizer.normalize(rawEmail);
         LocalDateTime now = LocalDateTime.now();
 
-        EmailVerification verification = emailVerificationRepository.findByEmail(email)
+        EmailVerification verification = emailVerificationRepository.findByEmailAndPurpose(email, purpose)
                 .orElseThrow(() -> new BadRequestException("인증번호를 먼저 요청해 주세요."));
 
         if (verification.isLocked(now)) {
@@ -88,10 +89,10 @@ public class EmailVerificationService {
     }
 
     // 가입 전 확인: 이 이메일이 최근에 인증됐는지 (아니면 예외)
-    public void checkVerified(String rawEmail) {
+    public void checkVerified(String rawEmail, VerificationPurpose purpose) {
         String email = EmailNormalizer.normalize(rawEmail);
 
-        boolean verified = emailVerificationRepository.findByEmail(email)
+        boolean verified = emailVerificationRepository.findByEmailAndPurpose(email, purpose)
                 .map(v -> v.isVerifiedWithin(LocalDateTime.now(), VERIFIED_VALID_FOR))
                 .orElse(false);
         if (!verified) {
@@ -100,15 +101,15 @@ public class EmailVerificationService {
     }
 
     // 가입이 끝난 뒤 인증 기록 삭제: 한 번 쓴 인증은 다시 쓸 수 없게 함
-    public void remove(String rawEmail) {
+    public void remove(String rawEmail, VerificationPurpose purpose) {
         String email = EmailNormalizer.normalize(rawEmail);
-        emailVerificationRepository.findByEmail(email).ifPresent(emailVerificationRepository::delete);
+        emailVerificationRepository.findByEmailAndPurpose(email, purpose).ifPresent(emailVerificationRepository::delete);
     }
 
-    private void saveCode(String email, String code, LocalDateTime now) {
-        EmailVerification verification = emailVerificationRepository.findByEmail(email).orElse(null);
+    private void saveCode(String email, VerificationPurpose purpose, String code, LocalDateTime now) {
+        EmailVerification verification = emailVerificationRepository.findByEmailAndPurpose(email, purpose).orElse(null);
         if (verification == null) {
-            verification = new EmailVerification(email, code, now, CODE_VALID_FOR);
+            verification = new EmailVerification(email, purpose, code, now, CODE_VALID_FOR);
         } else {
             // 잠겨 있는 동안 새 번호를 받을 수 있으면 틀린 횟수가 초기화되어 잠금이 의미가 없어지므로 함께 막음
             if (verification.isLocked(now)) {

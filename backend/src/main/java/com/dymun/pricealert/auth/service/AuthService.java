@@ -1,5 +1,6 @@
 package com.dymun.pricealert.auth.service;
 
+import com.dymun.pricealert.email.entity.VerificationPurpose;
 import com.dymun.pricealert.email.service.EmailVerificationService;
 import com.dymun.pricealert.global.exception.ConflictException;
 import com.dymun.pricealert.global.security.JwtProvider;
@@ -34,7 +35,7 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("이미 가입된 이메일입니다.");
         }
-        emailVerificationService.sendCode(email);
+        emailVerificationService.sendCode(email, VerificationPurpose.SIGNUP);
     }
 
     // 회원가입: 이메일 인증 확인 → 중복 체크 → 비밀번호 암호화해서 저장 → 인증 기록 삭제
@@ -42,7 +43,7 @@ public class AuthService {
         String email = EmailNormalizer.normalize(rawEmail);
 
         // 1. 이메일 인증을 마쳤는지 확인: 프론트에서 막아도 API를 직접 호출하면 우회할 수 있으므로 서버가 최종 확인
-        emailVerificationService.checkVerified(email);
+        emailVerificationService.checkVerified(email, VerificationPurpose.SIGNUP);
 
         // 2. 이메일 중복 체크
         if (userRepository.findByEmail(email).isPresent()) {
@@ -61,7 +62,7 @@ public class AuthService {
         }
 
         // 5. 가입이 성공한 뒤에만 인증 기록 삭제: 한 번 쓴 인증은 다시 쓸 수 없게 함 (가입이 실패하면 인증은 남겨서 다시 시도할 수 있음)
-        emailVerificationService.remove(email);
+        emailVerificationService.remove(email, VerificationPurpose.SIGNUP);
     }
 
     // 로그인: 인증에 성공하면 JWT 발급

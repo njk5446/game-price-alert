@@ -7,9 +7,10 @@ import lombok.NoArgsConstructor;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-// 회원가입 전 이메일 인증 기록: 이메일 하나당 한 행만 두고, 번호를 다시 보낼 때마다 같은 행을 갱신한다
+// 이메일 인증 기록: (이메일, 용도) 하나당 한 행만 두고, 번호를 다시 보낼 때마다 같은 행을 갱신한다
 @Entity
-@Table(name = "email_verification")
+@Table(name = "email_verification",
+        uniqueConstraints = @UniqueConstraint(name = "uk_email_verification_email_purpose", columnNames = {"email", "purpose"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA가 필요로 하는 기본 생성자
 public class EmailVerification {
 
@@ -17,8 +18,12 @@ public class EmailVerification {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String email; // 공백 제거와 소문자 정규화를 거친 이메일
+
+    @Enumerated(EnumType.STRING) // 순서(숫자)가 아닌 이름으로 저장: enum 순서가 바뀌어도 기존 데이터가 어긋나지 않음
+    @Column(nullable = false)
+    private VerificationPurpose purpose; // 인증번호의 용도
 
     // 6자리 번호를 평문으로 저장: 5분짜리 숫자 6자리는 해시해도 오프라인 대입이 바로 가능해서 보호 효과가 거의 없음
     // 실제 방어는 짧은 유효 시간과 틀린 횟수 제한(attemptCount, lockedUntil)이 맡는다
@@ -38,8 +43,9 @@ public class EmailVerification {
 
     private LocalDateTime lockedUntil; // 틀린 횟수 초과로 인증이 막힌 마감 시각 (null이면 잠기지 않음)
 
-    public EmailVerification(String email, String code, LocalDateTime now, Duration validFor) {
+    public EmailVerification(String email, VerificationPurpose purpose, String code, LocalDateTime now, Duration validFor) {
         this.email = email;
+        this.purpose = purpose;
         reissue(code, now, validFor);
     }
 
@@ -100,5 +106,9 @@ public class EmailVerification {
 
     public String getEmail() {
         return email;
+    }
+
+    public VerificationPurpose getPurpose() {
+        return purpose;
     }
 }
