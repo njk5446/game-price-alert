@@ -1,5 +1,7 @@
-package com.dymun.pricealert.game;
+package com.dymun.pricealert.game.service;
 
+import com.dymun.pricealert.game.repository.GameRepository;
+import com.dymun.pricealert.game.dto.GameListResponse;
 import com.dymun.pricealert.external.itad.ItadClient;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import com.dymun.pricealert.global.exception.BadRequestException;

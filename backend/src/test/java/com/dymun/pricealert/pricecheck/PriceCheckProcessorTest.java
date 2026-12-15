@@ -1,6 +1,6 @@
 package com.dymun.pricealert.pricecheck;
 
-import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.notification.service.NotificationService;
 import com.dymun.pricealert.user.entity.User;
 import com.dymun.pricealert.watchlist.entity.Watchlist;

@@ -2,7 +2,7 @@ package com.dymun.pricealert.notification.service;
 
 import com.dymun.pricealert.notification.sender.Notifier;
 import com.dymun.pricealert.notification.entity.Notification;
-import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.user.entity.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

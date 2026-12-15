@@ -1,6 +1,10 @@
-package com.dymun.pricealert.game;
+package com.dymun.pricealert.game.controller;
 
 
+import com.dymun.pricealert.game.service.GameService;
+import com.dymun.pricealert.game.entity.Game;
+import com.dymun.pricealert.game.dto.GameDetailResponse;
+import com.dymun.pricealert.game.dto.GameListResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;

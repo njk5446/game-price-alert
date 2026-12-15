@@ -2,8 +2,8 @@ package com.dymun.pricealert.watchlist.service;
 
 import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
 import com.dymun.pricealert.watchlist.entity.Watchlist;
-import com.dymun.pricealert.game.Game;
-import com.dymun.pricealert.game.GameService;
+import com.dymun.pricealert.game.entity.Game;
+import com.dymun.pricealert.game.service.GameService;
 import com.dymun.pricealert.notification.service.NotificationService;
 import com.dymun.pricealert.user.entity.User;
 import org.junit.jupiter.api.Test;

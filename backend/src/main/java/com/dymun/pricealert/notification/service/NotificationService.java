@@ -3,7 +3,7 @@ package com.dymun.pricealert.notification.service;
 import com.dymun.pricealert.notification.entity.Notification;
 import com.dymun.pricealert.notification.entity.NotificationStatus;
 import com.dymun.pricealert.notification.repository.NotificationRepository;
-import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.global.exception.NotFoundException;
 import com.dymun.pricealert.user.entity.User;
 import lombok.RequiredArgsConstructor;

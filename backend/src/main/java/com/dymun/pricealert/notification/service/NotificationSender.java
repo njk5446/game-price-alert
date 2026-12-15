@@ -3,7 +3,7 @@ package com.dymun.pricealert.notification.service;
 import com.dymun.pricealert.notification.sender.Notifier;
 import com.dymun.pricealert.notification.sender.EmailNotifier;
 import com.dymun.pricealert.notification.entity.Notification;
-import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.entity.Game;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

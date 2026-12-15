@@ -1,6 +1,6 @@
 package com.dymun.pricealert.watchlist.entity;
 
-import com.dymun.pricealert.game.Game;
+import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.user.entity.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;

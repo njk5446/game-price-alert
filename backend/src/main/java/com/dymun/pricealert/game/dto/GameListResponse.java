@@ -1,4 +1,4 @@
-package com.dymun.pricealert.game;
+package com.dymun.pricealert.game.dto;
 
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import lombok.Getter;

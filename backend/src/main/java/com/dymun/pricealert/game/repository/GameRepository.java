@@ -1,5 +1,6 @@
-package com.dymun.pricealert.game;
+package com.dymun.pricealert.game.repository;
 
+import com.dymun.pricealert.game.entity.Game;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
