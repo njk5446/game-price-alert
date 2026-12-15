@@ -9,9 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -35,13 +35,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null) {
             try {
                 Long userId = jwtProvider.getUserId(token);
-                UserDetails userDetails = userLoader.loadUserById(userId);
+                UserDetails userDetails = userLoader.loadUserById(userId, jwtProvider.getIssuedAt(token));
 
                 Authentication authentication = new UsernamePasswordAuthenticationToken(
                         userDetails, null, userDetails.getAuthorities());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
-                // 토큰이 잘못됐거나 만료됨: 인증 없이 통과 (로그인이 필요한 경로는 뒤에서 401 처리)
+            } catch (JwtException | IllegalArgumentException | AuthenticationException e) {
+                // 토큰이 잘못됐거나 만료됨, 사용자가 없거나 비밀번호를 바꾸기 전에 발급된 토큰: 인증 없이 통과 (로그인이 필요한 경로는 뒤에서 401 처리)
             }
         }
 

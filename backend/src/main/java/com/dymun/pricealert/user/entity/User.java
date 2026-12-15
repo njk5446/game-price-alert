@@ -24,6 +24,9 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    // 비밀번호를 마지막으로 바꾼 시각 (바꾼 적이 없으면 null): 이 시각보다 먼저 발급된 로그인 토큰은 쓸 수 없게 함
+    private LocalDateTime passwordChangedAt;
+
     public User(String email, String password) {
         this.email = email;
         this.password = password;
@@ -33,6 +36,11 @@ public class User {
     // 비밀번호 변경: 호출하는 쪽이 이미 암호화한 값을 넘겨야 함
     public void changePassword(String encodedPassword) {
         this.password = encodedPassword;
+        this.passwordChangedAt = LocalDateTime.now();
+    }
+
+    public LocalDateTime getPasswordChangedAt() {
+        return passwordChangedAt;
     }
 
     public Long getId() {
