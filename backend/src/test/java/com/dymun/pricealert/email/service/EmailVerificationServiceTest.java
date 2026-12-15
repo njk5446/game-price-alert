@@ -353,4 +353,116 @@ class EmailVerificationServiceTest {
 
         verify(emailVerificationRepository, never()).delete(any());
     }
+
+    // ===== 재설정용 번호 확인과 토큰 (verifyCodeAndIssueToken, consumeVerified) =====
+
+    @Test
+    void 번호가_맞으면_인증_완료로_기록하고_64자리_토큰을_발급한다() {
+        EmailVerification existing = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
+
+        String token = service.verifyCodeAndIssueToken(EMAIL, CODE, PURPOSE);
+
+        assertThat(token).matches("^[0-9a-f]{64}$");
+        assertThat(existing.matchesProofToken(token)).isTrue();
+        assertThat(existing.isVerifiedWithin(LocalDateTime.now(), EmailVerificationService.VERIFIED_VALID_FOR)).isTrue();
+        verify(emailVerificationRepository).save(existing);
+        verify(emailVerificationRepository, never()).delete(any());
+    }
+
+    // 사유별로 문구가 다르면 이 이메일이 가입자인지 알아낼 수 있음
+    @Test
+    void 기록이_없거나_만료됐거나_틀려도_모두_같은_문구로_응답한다() {
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.verifyCodeAndIssueToken(EMAIL, CODE, PURPOSE))
+                .isInstanceOf(BadRequestException.class).hasMessage(EmailVerificationService.INVALID_CODE_MESSAGE);
+
+        EmailVerification expired = verificationSentAt(LocalDateTime.now().minusMinutes(6));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(expired));
+        assertThatThrownBy(() -> service.verifyCodeAndIssueToken(EMAIL, CODE, PURPOSE))
+                .isInstanceOf(BadRequestException.class).hasMessage(EmailVerificationService.INVALID_CODE_MESSAGE);
+
+        EmailVerification valid = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(valid));
+        assertThatThrownBy(() -> service.verifyCodeAndIssueToken(EMAIL, "000000", PURPOSE))
+                .isInstanceOf(BadRequestException.class).hasMessage(EmailVerificationService.INVALID_CODE_MESSAGE);
+        assertThat(valid.matchesProofToken("anything")).isFalse();
+    }
+
+    @Test
+    void 번호가_틀리면_틀린_횟수를_저장하고_5번_틀리면_잠근다() {
+        EmailVerification existing = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
+
+        for (int i = 0; i < EmailVerificationService.MAX_ATTEMPTS; i++) {
+            assertThatThrownBy(() -> service.verifyCodeAndIssueToken(EMAIL, "000000", PURPOSE)).isInstanceOf(BadRequestException.class);
+        }
+
+        verify(emailVerificationRepository, times(EmailVerificationService.MAX_ATTEMPTS)).save(existing);
+        assertThat(existing.isLocked(LocalDateTime.now())).isTrue();
+        // 잠긴 뒤에는 맞는 번호여도 거부
+        assertThatThrownBy(() -> service.verifyCodeAndIssueToken(EMAIL, CODE, PURPOSE)).isInstanceOf(TooManyRequestsException.class);
+    }
+
+    @Test
+    void 토큰이_맞으면_인증_기록을_지워서_한_번_쓴_인증은_다시_쓸_수_없다() {
+        EmailVerification existing = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
+        String token = service.verifyCodeAndIssueToken(EMAIL, CODE, PURPOSE);
+
+        service.consumeVerified(EMAIL, token, PURPOSE);
+
+        verify(emailVerificationRepository).delete(existing);
+    }
+
+    // 이메일만 알고 번호를 맞히지 못한 사람이 재설정하지 못해야 함 (계정 가로채기 방지)
+    @Test
+    void 토큰이_틀리거나_인증_전이거나_시간이_지났으면_거부한다() {
+        EmailVerification verified = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        verified.markVerified(LocalDateTime.now());
+        verified.issueProofToken("a".repeat(64));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(verified));
+        assertThatThrownBy(() -> service.consumeVerified(EMAIL, "b".repeat(64), PURPOSE))
+                .isInstanceOf(BadRequestException.class).hasMessage(EmailVerificationService.INVALID_PROOF_MESSAGE);
+
+        EmailVerification notVerified = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(notVerified));
+        assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
+                .isInstanceOf(BadRequestException.class);
+
+        EmailVerification old = verificationSentAt(LocalDateTime.now().minusMinutes(30));
+        old.markVerified(LocalDateTime.now().minusMinutes(11));
+        old.issueProofToken("a".repeat(64));
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(old));
+        assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
+                .isInstanceOf(BadRequestException.class);
+
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
+                .isInstanceOf(BadRequestException.class);
+
+        verify(emailVerificationRepository, never()).delete(any());
+    }
+
+    @Test
+    void 번호를_다시_받으면_이전_토큰은_쓸_수_없다() {
+        EmailVerification existing = verificationSentAt(LocalDateTime.now().minusMinutes(1));
+        existing.markVerified(LocalDateTime.now());
+        existing.issueProofToken("a".repeat(64));
+
+        existing.reissue("654321", LocalDateTime.now(), EmailVerificationService.CODE_VALID_FOR);
+
+        assertThat(existing.matchesProofToken("a".repeat(64))).isFalse();
+    }
+
+    @Test
+    void 재설정_메일은_가입_메일과_다른_제목을_쓴다() {
+        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, VerificationPurpose.PASSWORD_RESET)).thenReturn(Optional.empty());
+
+        service.sendCode(EMAIL, VerificationPurpose.PASSWORD_RESET);
+
+        ArgumentCaptor<String> subject = ArgumentCaptor.forClass(String.class);
+        verify(emailService).send(eq(EMAIL), subject.capture(), anyString());
+        assertThat(subject.getValue()).contains("비밀번호 재설정");
+    }
 }

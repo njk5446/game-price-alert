@@ -2,7 +2,9 @@ package com.dymun.pricealert.auth.service;
 
 import com.dymun.pricealert.email.entity.VerificationPurpose;
 import com.dymun.pricealert.email.service.EmailVerificationService;
+import com.dymun.pricealert.global.exception.BadRequestException;
 import com.dymun.pricealert.global.exception.ConflictException;
+import com.dymun.pricealert.global.exception.TooManyRequestsException;
 import com.dymun.pricealert.global.security.JwtProvider;
 import com.dymun.pricealert.global.util.EmailNormalizer;
 import com.dymun.pricealert.user.security.CustomUserDetails;
@@ -63,6 +65,39 @@ public class AuthService {
 
         // 5. 가입이 성공한 뒤에만 인증 기록 삭제: 한 번 쓴 인증은 다시 쓸 수 없게 함 (가입이 실패하면 인증은 남겨서 다시 시도할 수 있음)
         emailVerificationService.remove(email, VerificationPurpose.SIGNUP);
+    }
+
+    // 재설정용 인증번호 발송: 가입된 이메일일 때만 메일을 보냄
+    // 가입되지 않은 이메일이거나, 너무 자주 요청하거나, 잠겨 있어도 호출한 쪽에는 똑같이 성공으로 응답함 (응답이 다르면 가입 여부를 알아낼 수 있음)
+    public void sendPasswordResetCode(String rawEmail) {
+        String email = EmailNormalizer.normalize(rawEmail);
+        if (!userRepository.existsByEmail(email)) {
+            return;
+        }
+        try {
+            emailVerificationService.sendCode(email, VerificationPurpose.PASSWORD_RESET);
+        } catch (TooManyRequestsException e) {
+            // 간격 제한, 잠금, 동시 요청 충돌은 조용히 넘김: 잠금 중에 새 번호를 받을 수 있으면 틀린 횟수가 초기화되어 잠금이 의미가 없어지므로 발송 자체는 막힌 상태
+        }
+    }
+
+    // 재설정 인증번호 확인: 번호가 맞으면 재설정 요청에 쓸 토큰을 돌려줌 (사유와 상관없이 실패 문구는 같음)
+    public String verifyPasswordResetCode(String rawEmail, String code) {
+        return emailVerificationService.verifyCodeAndIssueToken(rawEmail, code, VerificationPurpose.PASSWORD_RESET);
+    }
+
+    // 비밀번호 재설정: 토큰 확인(맞으면 인증 기록 폐기) → 새 비밀번호를 암호화해서 저장
+    // 인증 기록을 먼저 지우는 이유: 비밀번호 변경이 실패해도 그 인증은 다시 쓸 수 없게 하려는 것 (이 경우 사용자는 인증번호를 새로 받으면 됨)
+    public void resetPassword(String rawEmail, String resetToken, String newPassword) {
+        String email = EmailNormalizer.normalize(rawEmail);
+
+        emailVerificationService.consumeVerified(email, resetToken, VerificationPurpose.PASSWORD_RESET);
+
+        // 인증은 맞았는데 그 사이 탈퇴했다면 인증이 틀린 것과 같은 문구로 응답
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BadRequestException(EmailVerificationService.INVALID_PROOF_MESSAGE));
+        user.changePassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
     }
 
     // 로그인: 인증에 성공하면 JWT 발급

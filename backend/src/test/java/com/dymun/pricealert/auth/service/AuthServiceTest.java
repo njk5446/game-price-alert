@@ -3,6 +3,7 @@ package com.dymun.pricealert.auth.service;
 import com.dymun.pricealert.email.service.EmailVerificationService;
 import com.dymun.pricealert.global.exception.BadRequestException;
 import com.dymun.pricealert.global.exception.ConflictException;
+import com.dymun.pricealert.global.exception.TooManyRequestsException;
 import com.dymun.pricealert.global.security.JwtProvider;
 import com.dymun.pricealert.user.entity.User;
 import com.dymun.pricealert.user.repository.UserRepository;
@@ -18,8 +19,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static com.dymun.pricealert.email.entity.VerificationPurpose.PASSWORD_RESET;
 import static com.dymun.pricealert.email.entity.VerificationPurpose.SIGNUP;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -140,5 +144,78 @@ class AuthServiceTest {
         authService.sendSignupCode("  A@Example.COM ");
 
         verify(emailVerificationService).sendCode("a@example.com", SIGNUP);
+    }
+
+    // ===== 비밀번호 재설정 =====
+
+    @Test
+    void 재설정_인증번호는_가입되지_않은_이메일이면_보내지_않고_성공으로_응답한다() {
+        when(userRepository.existsByEmail("a@example.com")).thenReturn(false);
+
+        assertThatCode(() -> authService.sendPasswordResetCode("a@example.com")).doesNotThrowAnyException();
+
+        verifyNoInteractions(emailVerificationService);
+    }
+
+    @Test
+    void 가입된_이메일이면_정규화해서_재설정_용도로_인증번호를_보낸다() {
+        when(userRepository.existsByEmail("a@example.com")).thenReturn(true);
+
+        authService.sendPasswordResetCode("  A@Example.COM ");
+
+        verify(emailVerificationService).sendCode("a@example.com", PASSWORD_RESET);
+    }
+
+    // 너무 자주 요청하거나 잠긴 경우에도 응답이 달라지면 가입 여부를 알아낼 수 있음
+    @Test
+    void 너무_자주_요청해도_가입_여부가_드러나지_않게_성공으로_응답한다() {
+        when(userRepository.existsByEmail("a@example.com")).thenReturn(true);
+        doThrow(new TooManyRequestsException("잠시 후")).when(emailVerificationService).sendCode("a@example.com", PASSWORD_RESET);
+
+        assertThatCode(() -> authService.sendPasswordResetCode("a@example.com")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void 재설정_인증번호_확인은_이메일_서비스에_위임하고_토큰을_돌려준다() {
+        when(emailVerificationService.verifyCodeAndIssueToken("a@example.com", "123456", PASSWORD_RESET)).thenReturn("token");
+
+        assertThat(authService.verifyPasswordResetCode("a@example.com", "123456")).isEqualTo("token");
+    }
+
+    @Test
+    void 토큰이_맞으면_인증을_먼저_폐기한_뒤_새_비밀번호를_암호화해서_저장한다() {
+        User user = new User("a@example.com", "old-encoded");
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("NewPassw0rd!")).thenReturn("new-encoded");
+
+        authService.resetPassword("  A@Example.COM ", "t".repeat(64), "NewPassw0rd!");
+
+        InOrder order = inOrder(emailVerificationService, userRepository);
+        order.verify(emailVerificationService).consumeVerified("a@example.com", "t".repeat(64), PASSWORD_RESET);
+        order.verify(userRepository).save(user);
+        assertThat(user.getPassword()).isEqualTo("new-encoded");
+    }
+
+    @Test
+    void 토큰이_틀리면_비밀번호를_바꾸지_않는다() {
+        doThrow(new BadRequestException(EmailVerificationService.INVALID_PROOF_MESSAGE))
+                .when(emailVerificationService).consumeVerified("a@example.com", "x".repeat(64), PASSWORD_RESET);
+
+        assertThatThrownBy(() -> authService.resetPassword("a@example.com", "x".repeat(64), "NewPassw0rd!"))
+                .isInstanceOf(BadRequestException.class);
+
+        verifyNoInteractions(passwordEncoder);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void 인증은_맞지만_그_사이_탈퇴했으면_인증이_틀린_것과_같은_문구로_응답한다() {
+        when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.resetPassword("a@example.com", "t".repeat(64), "NewPassw0rd!"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(EmailVerificationService.INVALID_PROOF_MESSAGE);
+
+        verify(userRepository, never()).save(any());
     }
 }

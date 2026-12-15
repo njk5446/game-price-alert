@@ -30,6 +30,11 @@ public class User {
         this.createdAt = LocalDateTime.now();
     }
 
+    // 비밀번호 변경: 호출하는 쪽이 이미 암호화한 값을 넘겨야 함
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
+
     public Long getId() {
         return id;
     }

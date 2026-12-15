@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 
 // 이메일 인증번호 발급과 확인 (가입, 비밀번호 재설정 등 용도별로 기록을 따로 둠)
 // 트랜잭션 없이 순서만 조율: DB 저장(짧은 트랜잭션) → 메일 발송(외부 호출)
@@ -27,6 +28,11 @@ public class EmailVerificationService {
     // 횟수를 넘기면 이 시간 동안 인증과 번호 재발송을 막음
     // 번호 유효 시간(CODE_VALID_FOR)보다 길어야 함: 잠금이 풀릴 때 예전 번호가 이미 만료되어 있어야, 같은 번호로 후보를 지워 가며 대입하는 것을 막을 수 있음
     static final Duration LOCK_DURATION = Duration.ofMinutes(10);
+    // 재설정에서 기록이 없거나 번호가 틀렸거나 만료됐을 때 모두 같은 문구: 문구가 다르면 이 이메일이 가입자인지 알아낼 수 있음
+    public static final String INVALID_CODE_MESSAGE = "인증번호가 올바르지 않거나 만료되었습니다.";
+
+    public static final String INVALID_PROOF_MESSAGE = "인증이 만료되었거나 올바르지 않습니다. 처음부터 다시 진행해 주세요.";
+
     static final Duration VERIFIED_VALID_FOR = Duration.ofMinutes(10); // 인증 후 이 시간 안에 가입해야 함
 
     private final EmailVerificationRepository emailVerificationRepository;
@@ -45,7 +51,7 @@ public class EmailVerificationService {
         saveCode(email, purpose, code, now);
 
         // 2. 저장이 끝난 뒤에 메일 발송 (실패하면 MailException이 올라가고, 사용자는 간격 후 다시 요청)
-        emailService.send(email, "[가격 알림] 이메일 인증번호", buildMessage(code));
+        emailService.send(email, subjectOf(purpose), buildMessage(code));
     }
 
     // 번호 확인: 맞으면 인증 완료로 기록. 만료, 틀린 횟수 초과, 번호 불일치는 예외
@@ -86,6 +92,48 @@ public class EmailVerificationService {
     private String lockedMessage(Duration remaining) {
         long minutes = (remaining.toSeconds() + 59) / 60;
         return "인증 시도 횟수를 초과했습니다. " + minutes + "분 뒤에 다시 시도해 주세요.";
+    }
+
+    // 번호 확인(재설정용): 번호가 맞으면 인증 완료로 기록하고, 이후 요청에서 쓸 일회용 토큰을 발급해 돌려줌
+    // 기록이 없거나 번호가 틀리거나 만료된 경우는 모두 같은 문구의 400으로 응답함 (verifyCode처럼 남은 횟수나 사유를 알려 주면 가입 여부가 드러남)
+    // 이 메서드도 트랜잭션 없이 저장(save)마다 확정함: 틀린 횟수가 예외로 롤백되면 5번 제한이 동작하지 않음
+    public String verifyCodeAndIssueToken(String rawEmail, String inputCode, VerificationPurpose purpose) {
+        String email = EmailNormalizer.normalize(rawEmail);
+        LocalDateTime now = LocalDateTime.now();
+
+        EmailVerification verification = emailVerificationRepository.findByEmailAndPurpose(email, purpose)
+                .orElseThrow(() -> new BadRequestException(INVALID_CODE_MESSAGE));
+
+        if (verification.isLocked(now)) {
+            throw new TooManyRequestsException(lockedMessage(verification.remainingLock(now)));
+        }
+        if (verification.isExpired(now)) {
+            throw new BadRequestException(INVALID_CODE_MESSAGE);
+        }
+        if (!verification.matches(inputCode)) {
+            verification.recordFailedAttempt(now, MAX_ATTEMPTS, LOCK_DURATION);
+            emailVerificationRepository.save(verification);
+            throw new BadRequestException(INVALID_CODE_MESSAGE);
+        }
+
+        String token = generateProofToken();
+        verification.markVerified(now);
+        verification.issueProofToken(token);
+        emailVerificationRepository.save(verification);
+        return token;
+    }
+
+    // 인증 사용(재설정용): 번호 확인 때 받은 토큰이 맞고 인증 후 정해진 시간 안이면 기록을 지워 한 번 쓴 인증은 다시 쓸 수 없게 함
+    // 이메일만 맞아서는 통과하지 못함: 토큰은 번호를 맞힌 사람만 알고 있음
+    public void consumeVerified(String rawEmail, String proofToken, VerificationPurpose purpose) {
+        String email = EmailNormalizer.normalize(rawEmail);
+        LocalDateTime now = LocalDateTime.now();
+
+        EmailVerification verification = emailVerificationRepository.findByEmailAndPurpose(email, purpose)
+                .filter(v -> v.isVerifiedWithin(now, VERIFIED_VALID_FOR) && v.matchesProofToken(proofToken))
+                .orElseThrow(() -> new BadRequestException(INVALID_PROOF_MESSAGE));
+
+        emailVerificationRepository.delete(verification);
     }
 
     // 가입 전 확인: 이 이메일이 최근에 인증됐는지 (아니면 예외)
@@ -129,9 +177,23 @@ public class EmailVerificationService {
         }
     }
 
+    // 64자리 16진수(256비트) 무작위 토큰: 추측할 수 없고, 번호(6자리)와 달리 대입이 불가능함
+    private String generateProofToken() {
+        byte[] bytes = new byte[32];
+        secureRandom.nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
+
     // 000000~999999: 앞자리가 0이어도 항상 6자리가 되도록 0으로 채움
     private String generateCode() {
         return String.format("%06d", secureRandom.nextInt(1_000_000));
+    }
+
+    private String subjectOf(VerificationPurpose purpose) {
+        return switch (purpose) {
+            case SIGNUP -> "[GG Alert] 이메일 인증번호";
+            case PASSWORD_RESET -> "[GG Alert] 비밀번호 재설정 인증번호";
+        };
     }
 
     private String buildMessage(String code) {

@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
@@ -43,6 +45,9 @@ public class EmailVerification {
 
     private LocalDateTime lockedUntil; // 틀린 횟수 초과로 인증이 막힌 마감 시각 (null이면 잠기지 않음)
 
+    // 번호 확인에 성공한 사람에게만 준 일회용 증표 (null이면 발급 전): 확인과 사용이 다른 요청일 때 "확인한 바로 그 사람"인지 구분하기 위함
+    private String proofToken;
+
     public EmailVerification(String email, VerificationPurpose purpose, String code, LocalDateTime now, Duration validFor) {
         this.email = email;
         this.purpose = purpose;
@@ -57,6 +62,7 @@ public class EmailVerification {
         this.lastSentAt = now;
         this.verifiedAt = null;
         this.lockedUntil = null;
+        this.proofToken = null;
     }
 
     // 마지막 발송 후 정해진 간격이 지났는지 (메일 남발 방지)
@@ -102,6 +108,16 @@ public class EmailVerification {
     // 인증을 마친 뒤 정해진 시간 안인지 (가입은 인증 직후 일정 시간 안에만 가능)
     public boolean isVerifiedWithin(LocalDateTime now, Duration validFor) {
         return verifiedAt != null && now.isBefore(verifiedAt.plus(validFor));
+    }
+
+    public void issueProofToken(String token) {
+        this.proofToken = token;
+    }
+
+    // 시간이 일정한 비교: 일치하는 앞부분 길이로 값을 추측하지 못하게 함
+    public boolean matchesProofToken(String input) {
+        return proofToken != null && input != null
+                && MessageDigest.isEqual(proofToken.getBytes(StandardCharsets.UTF_8), input.getBytes(StandardCharsets.UTF_8));
     }
 
     public String getEmail() {
