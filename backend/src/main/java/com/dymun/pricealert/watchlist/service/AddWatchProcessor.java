@@ -3,6 +3,7 @@ package com.dymun.pricealert.watchlist.service;
 import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
 import com.dymun.pricealert.watchlist.entity.Watchlist;
 import com.dymun.pricealert.watchlist.dto.WatchlistResponse;
+import com.dymun.pricealert.game.dto.SteamPrice;
 import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.game.repository.GameRepository;
 import com.dymun.pricealert.global.exception.ConflictException;
@@ -25,9 +26,9 @@ public class AddWatchProcessor {
     private final UserRepository userRepository;
 
     // game: GameService.prepareGame이 준비한 게임. id가 null이면 아직 저장되지 않은 새 게임이므로 여기서 저장
-    // currentPrice: 찜할 때 조회한 스팀 현재가 (조회에 실패했거나 스팀 가격이 없으면 null, 이때는 가격 확인 배치가 나중에 채움)
+    // steamPrice: 찜할 때 조회한 스팀 현재가와 정가 (조회에 실패했거나 스팀 가격이 없으면 값이 null, 이때는 가격 확인 배치가 나중에 채움)
     @Transactional
-    public WatchlistResponse process(Long userId, Game game, Integer targetPrice, Integer currentPrice) {
+    public WatchlistResponse process(Long userId, Game game, Integer targetPrice, SteamPrice steamPrice) {
         Game savedGame = (game.getId() == null) ? gameRepository.save(game) : game;
 
         if (watchlistRepository.findByUserIdAndGameId(userId, savedGame.getId()).isPresent()) {
@@ -38,8 +39,9 @@ public class AddWatchProcessor {
                 .orElseThrow(() -> new NotFoundException("사용자를 찾을 수 없습니다"));
 
         Watchlist watchlist = new Watchlist(user, savedGame, targetPrice);
-        if (currentPrice != null) {
-            watchlist.updateCurrentPrice(currentPrice); // 현재가와 확인 시각 기록 (알림 판단은 하지 않음, 배치가 함)
+        if (steamPrice.current() != null) {
+            watchlist.updateCurrentPrice(steamPrice.current()); // 현재가와 확인 시각 기록 (알림 판단은 하지 않음, 배치가 함)
+            watchlist.updateRegularPrice(steamPrice.regular());
         }
 
         Watchlist saved = watchlistRepository.save(watchlist);

@@ -5,6 +5,7 @@ import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.game.dto.GameDetailResponse;
 import com.dymun.pricealert.game.dto.GameListResponse;
 import com.dymun.pricealert.external.itad.ItadClient;
+import com.dymun.pricealert.game.dto.SteamPrice;
 import com.dymun.pricealert.external.itad.dto.ItadGameInfoResponse;
 import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
@@ -105,20 +106,24 @@ public class GameService {
 
 
 
-    // 스팀 현재가 조회: 스팀에서 팔지 않거나 가격이 없으면 null
-    // 찜 목록에 가격을 바로 보여주려는 부가 정보라서, ITAD 호출이 실패해도 예외를 던지지 않고 null을 반환 (가격 확인 배치가 나중에 채움)
+    // 스팀 현재가와 정가 조회: 스팀에서 팔지 않거나 가격이 없으면 값이 모두 null인 SteamPrice.NONE
+    // 찜 목록에 가격을 바로 보여주려는 부가 정보라서, ITAD 호출이 실패해도 예외를 던지지 않고 NONE을 반환 (가격 확인 배치가 나중에 채움)
     // 외부 호출이므로 트랜잭션 밖에서 불러야 함
-    public Integer findCurrentPrice(String itadId) {
+    public SteamPrice findSteamPrice(String itadId) {
         try {
             List<ItadPriceResponse> results = itadClient.prices(List.of(itadId));
             if (results.isEmpty()) {
-                return null;
+                return SteamPrice.NONE;
             }
             ItadPriceResponse.Deal steamDeal = results.get(0).getSteamDeal();
-            return steamDeal != null ? steamDeal.getPrice().getAmountInt() : null;
+            if (steamDeal == null) {
+                return SteamPrice.NONE;
+            }
+            Integer regular = steamDeal.getRegular() != null ? steamDeal.getRegular().getAmountInt() : null;
+            return new SteamPrice(steamDeal.getPrice().getAmountInt(), regular);
         } catch (ExternalApiException | RestClientException e) {
             log.warn("현재가 조회 실패 - itadId={}", itadId, e);
-            return null;
+            return SteamPrice.NONE;
         }
     }
 

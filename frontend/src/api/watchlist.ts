@@ -8,6 +8,7 @@ export interface Watchlist {
   boxart: string | null         // 이미지
   targetPrice: number           // 목표가
   currentPrice: number | null   // 현재가 (확인 전이면 null)
+  regularPrice: number | null   // 정가 (목표가 슬라이더의 기준, 확인 전이면 null)
   lastCheckedAt: string | null  // 마지막 확인 시각
   isBelowTarget: boolean        // 목표가 이하 여부
 }

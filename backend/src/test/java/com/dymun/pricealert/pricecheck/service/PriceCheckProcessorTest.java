@@ -45,12 +45,24 @@ class PriceCheckProcessorTest {
         Watchlist w = watchlist(10000);
         when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
 
-        processor.process(1L, 9000);
+        processor.process(1L, 9000, 20000, "https://itad.link/x");
 
-        verify(notificationService).createPending(w.getUser(), w.getGame(), 9000);
+        verify(notificationService).createPending(w.getUser(), w.getGame(), 9000, "https://itad.link/x");
         assertThat(w.getIsBelowTarget()).isTrue();
         assertThat(w.getCurrentPrice()).isEqualTo(9000);
+        assertThat(w.getRegularPrice()).isEqualTo(20000);
         assertThat(w.getLastCheckedAt()).isNotNull();
+    }
+
+    @Test
+    void 정가를_모르면_저장된_정가를_그대로_둔다() {
+        Watchlist w = watchlist(10000);
+        when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
+
+        processor.process(1L, 12000, 20000, null);
+        processor.process(1L, 12000, null, null);
+
+        assertThat(w.getRegularPrice()).isEqualTo(20000);
     }
 
     @Test
@@ -58,9 +70,9 @@ class PriceCheckProcessorTest {
         Watchlist w = watchlist(10000);
         when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
 
-        processor.process(1L, 10000);
+        processor.process(1L, 10000, 20000, "https://itad.link/x");
 
-        verify(notificationService).createPending(w.getUser(), w.getGame(), 10000);
+        verify(notificationService).createPending(w.getUser(), w.getGame(), 10000, "https://itad.link/x");
     }
 
     @Test
@@ -69,9 +81,9 @@ class PriceCheckProcessorTest {
         w.markBelowTarget();
         when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
 
-        processor.process(1L, 8000);
+        processor.process(1L, 8000, 20000, "https://itad.link/x");
 
-        verify(notificationService, never()).createPending(any(), any(), anyInt());
+        verify(notificationService, never()).createPending(any(), any(), anyInt(), any());
         assertThat(w.getIsBelowTarget()).isTrue();
         assertThat(w.getCurrentPrice()).isEqualTo(8000); // 가격은 계속 갱신
     }
@@ -82,9 +94,9 @@ class PriceCheckProcessorTest {
         w.markBelowTarget();
         when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
 
-        processor.process(1L, 11000);
+        processor.process(1L, 11000, 20000, "https://itad.link/x");
 
-        verify(notificationService, never()).createPending(any(), any(), anyInt());
+        verify(notificationService, never()).createPending(any(), any(), anyInt(), any());
         assertThat(w.getIsBelowTarget()).isFalse();
     }
 
@@ -93,9 +105,9 @@ class PriceCheckProcessorTest {
         Watchlist w = watchlist(10000);
         when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
 
-        processor.process(1L, 12000);
+        processor.process(1L, 12000, 20000, "https://itad.link/x");
 
-        verify(notificationService, never()).createPending(any(), any(), anyInt());
+        verify(notificationService, never()).createPending(any(), any(), anyInt(), any());
         assertThat(w.getIsBelowTarget()).isFalse();
         assertThat(w.getCurrentPrice()).isEqualTo(12000);
     }
@@ -104,7 +116,7 @@ class PriceCheckProcessorTest {
     void 그_사이_삭제된_찜은_건너뛴다() {
         when(watchlistRepository.findById(1L)).thenReturn(Optional.empty());
 
-        processor.process(1L, 9000);
+        processor.process(1L, 9000, 20000, "https://itad.link/x");
 
         verifyNoInteractions(notificationService);
     }

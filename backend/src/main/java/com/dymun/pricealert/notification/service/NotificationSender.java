@@ -38,8 +38,12 @@ public class NotificationSender {
             }
 
             Game game = notification.getGame();
-            String subject = "[가격 알림] " + game.getTitle() + " 목표가 도달";
+            String subject = "[GG Alert] " + game.getTitle() + " 목표가 도달";
             String text = game.getTitle() + "이(가) " + notification.getPriceAtNotification() + "원으로 떨어졌어요. 지금 확인해보세요!";
+            // 구매 링크가 있으면 본문 끝에 붙임 (없으면 기존 문구 그대로)
+            if (notification.getDealUrl() != null && !notification.getDealUrl().isBlank()) {
+                text += "\n\n스토어에서 보기: " + notification.getDealUrl();
+            }
 
             // 메일 발송: 실패하면 PENDING으로 남겨서 다음 실행 때 다시 시도 (한 건이 실패해도 나머지는 계속 처리)
             try {

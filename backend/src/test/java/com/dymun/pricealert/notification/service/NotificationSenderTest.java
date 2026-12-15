@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -39,9 +40,13 @@ class NotificationSenderTest {
 
     // id는 DB가 붙이는 값이라 생성자로 못 넣으므로, 테스트에서는 필드를 직접 지정
     private Notification notification(Long id, String email) {
+        return notification(id, email, null);
+    }
+
+    private Notification notification(Long id, String email, String dealUrl) {
         User user = new User(email, "pw");
         Game game = new Game(UUID.randomUUID(), "Stardew Valley", null, null);
-        Notification n = new Notification(user, game, 9000);
+        Notification n = new Notification(user, game, 9000, dealUrl);
         ReflectionTestUtils.setField(n, "id", id);
         return n;
     }
@@ -56,6 +61,26 @@ class NotificationSenderTest {
         verify(notifier).send(eq("a@example.com"), anyString(), anyString());
         verify(notificationService).markSent(1L);
         verify(notificationService, never()).recordFailure(anyLong(), any());
+    }
+
+    @Test
+    void 구매_링크가_있으면_메일_본문에_붙인다() {
+        when(notificationService.findPending()).thenReturn(List.of(notification(1L, "a@example.com", "https://itad.link/abc")));
+        when(notificationService.isPending(1L)).thenReturn(true);
+
+        sender.sendPending();
+
+        verify(notifier).send(eq("a@example.com"), anyString(), argThat((String text) -> text.contains("https://itad.link/abc")));
+    }
+
+    @Test
+    void 구매_링크가_없으면_링크_문구를_붙이지_않는다() {
+        when(notificationService.findPending()).thenReturn(List.of(notification(1L, "a@example.com")));
+        when(notificationService.isPending(1L)).thenReturn(true);
+
+        sender.sendPending();
+
+        verify(notifier).send(eq("a@example.com"), anyString(), argThat((String text) -> !text.contains("스토어에서 보기")));
     }
 
     @Test

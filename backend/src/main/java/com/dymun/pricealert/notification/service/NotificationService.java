@@ -24,8 +24,8 @@ public class NotificationService {
 
     // 보낼 알림을 PENDING 상태로 기록 (여기서는 메일을 보내지 않음)
     // 가격 확인 배치의 트랜잭션에 참여해서, 찜의 isBelowTarget 변경과 함께 한 번에 확정됨
-    public void createPending(User user, Game game, Integer priceAtNotification) {
-        notificationRepository.save(new Notification(user, game, priceAtNotification));
+    public void createPending(User user, Game game, Integer priceAtNotification, String dealUrl) {
+        notificationRepository.save(new Notification(user, game, priceAtNotification, dealUrl));
     }
 
     // 아직 보내지 못한 알림 목록

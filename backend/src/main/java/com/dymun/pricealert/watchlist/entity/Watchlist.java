@@ -42,6 +42,9 @@ public class Watchlist {
     // 배치가 마지막으로 확인한 스팀 현재가 (실시간 가격이 아니라 lastCheckedAt 시점의 값, 아직 확인 전이면 null)
     private Integer currentPrice;
 
+    // 배치가 마지막으로 확인한 스팀 정가 (목표가 슬라이더의 기준, 아직 확인 전이면 null)
+    private Integer regularPrice;
+
     // 배치가 마지막으로 가격을 확인한 시각 (아직 확인 전이면 null)
     private LocalDateTime lastCheckedAt;
 
@@ -63,6 +66,13 @@ public class Watchlist {
     public void updateCurrentPrice(Integer price) {
         this.currentPrice = price;
         this.lastCheckedAt = LocalDateTime.now();
+    }
+
+    // 배치가 가격을 확인할 때 정가도 저장 (정가를 모르면 기존 값을 그대로 둠)
+    public void updateRegularPrice(Integer price) {
+        if (price != null) {
+            this.regularPrice = price;
+        }
     }
 
     // 목표가 이하로 떨어졌을 때 (알림 발송 시 호출)

@@ -13,7 +13,7 @@ class NotificationTest {
     private Notification newNotification() {
         User user = new User("a@example.com", "pw");
         Game game = new Game(UUID.randomUUID(), "Stardew Valley", null, null);
-        return new Notification(user, game, 9000);
+        return new Notification(user, game, 9000, null);
     }
 
     @Test

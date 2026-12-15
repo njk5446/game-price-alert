@@ -60,11 +60,12 @@ public class PriceCheckService {
                 continue; // 스팀 가격이 없으면 건너뜀
             }
             Integer steamPrice = steamDeal.getPrice().getAmountInt();
+            Integer steamRegular = steamDeal.getRegular() != null ? steamDeal.getRegular().getAmountInt() : null;
 
             // 4-3. 찜 한 건 처리 (이 호출 안에서만 트랜잭션이 걸림)
             // 실패하면 그 건만 롤백되므로, 로그만 남기고 다음 건으로 넘어감 (다음 배치 때 다시 시도됨)
             try {
-                priceCheckProcessor.process(watchlist.getId(), steamPrice);
+                priceCheckProcessor.process(watchlist.getId(), steamPrice, steamRegular, steamDeal.getUrl());
                 successCount++;
             } catch (Exception e) {
                 failCount++;

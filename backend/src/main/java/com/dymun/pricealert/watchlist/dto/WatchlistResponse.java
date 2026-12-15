@@ -16,6 +16,7 @@ public class WatchlistResponse {
     private final String boxart; // 카드/목록용 이미지
     private final Integer targetPrice; // 내가 정한 목표가
     private final Integer currentPrice; // 배치가 마지막으로 확인한 스팀 현재가 (아직 확인 전이면 null)
+    private final Integer regularPrice; // 배치가 마지막으로 확인한 스팀 정가 (목표가 슬라이더의 기준, 아직 확인 전이면 null)
     private final LocalDateTime lastCheckedAt; // 현재가를 마지막으로 확인한 시각 (아직 확인 전이면 null)
     private final Boolean isBelowTarget; // 목표가 이하로 내려가 알림을 보낸 상태인지
 
@@ -28,6 +29,7 @@ public class WatchlistResponse {
                 watchlist.getGame().getBoxArtUrl(),
                 watchlist.getTargetPrice(),
                 watchlist.getCurrentPrice(),
+                watchlist.getRegularPrice(),
                 watchlist.getLastCheckedAt(),
                 watchlist.getIsBelowTarget()
         );

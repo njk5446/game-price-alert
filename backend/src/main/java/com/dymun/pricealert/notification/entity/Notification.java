@@ -39,6 +39,10 @@ public class Notification {
     @Column(nullable = false)
     private Integer attemptCount;
 
+    // 스토어 구매 링크 (가격을 확인한 시점의 ITAD 딜 링크, 메일 본문에 넣음. 링크가 없으면 null)
+    @Column(length = 500)
+    private String dealUrl;
+
     // 알림이 기록된 시각 (목표가에 도달한 것을 확인한 시점)
     @Column(nullable = false)
     private LocalDateTime createdAt;
@@ -50,10 +54,11 @@ public class Notification {
     @Column(length = 500)
     private String errorMessage;
 
-    public Notification(User user, Game game, Integer priceAtNotification) {
+    public Notification(User user, Game game, Integer priceAtNotification, String dealUrl) {
         this.user = user;
         this.game = game;
         this.priceAtNotification = priceAtNotification;
+        this.dealUrl = dealUrl;
         this.status = NotificationStatus.PENDING;
         this.attemptCount = 0;
         this.createdAt = LocalDateTime.now();
