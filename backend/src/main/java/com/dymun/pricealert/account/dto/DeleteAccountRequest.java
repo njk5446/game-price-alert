@@ -1,4 +1,4 @@
-package com.dymun.pricealert.user.dto;
+package com.dymun.pricealert.account.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;

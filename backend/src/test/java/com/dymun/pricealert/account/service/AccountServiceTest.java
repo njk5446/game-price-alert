@@ -1,4 +1,4 @@
-package com.dymun.pricealert.user.service;
+package com.dymun.pricealert.account.service;
 
 import com.dymun.pricealert.user.repository.UserRepository;
 import com.dymun.pricealert.user.entity.User;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class UserServiceTest {
+class AccountServiceTest {
 
     @Mock
     UserRepository userRepository;
@@ -40,7 +40,7 @@ class UserServiceTest {
     NotificationRepository notificationRepository;
 
     @InjectMocks
-    UserService userService;
+    AccountService accountService;
 
     @Test
     void 탈퇴하면_알림과_찜을_먼저_지우고_사용자를_마지막에_지운다() {
@@ -48,7 +48,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Passw0rd!", "encoded")).thenReturn(true);
 
-        userService.deleteAccount(1L, "Passw0rd!");
+        accountService.deleteAccount(1L, "Passw0rd!");
 
         // 찜과 알림이 사용자를 가리키는 외래 키라 순서가 바뀌면 DB가 삭제를 막음
         InOrder order = inOrder(notificationRepository, watchlistRepository, userRepository);
@@ -63,7 +63,7 @@ class UserServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong", "encoded")).thenReturn(false);
 
-        assertThatThrownBy(() -> userService.deleteAccount(1L, "wrong"))
+        assertThatThrownBy(() -> accountService.deleteAccount(1L, "wrong"))
                 .isInstanceOf(BadRequestException.class);
 
         verifyNoInteractions(notificationRepository, watchlistRepository);
@@ -74,7 +74,7 @@ class UserServiceTest {
     void 이미_없는_사용자의_탈퇴는_찾을_수_없다고_응답한다() {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.deleteAccount(1L, "Passw0rd!"))
+        assertThatThrownBy(() -> accountService.deleteAccount(1L, "Passw0rd!"))
                 .isInstanceOf(NotFoundException.class);
 
         verifyNoInteractions(notificationRepository, watchlistRepository);
