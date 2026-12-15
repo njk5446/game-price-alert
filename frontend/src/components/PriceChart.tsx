@@ -94,18 +94,19 @@ export default function PriceChart({ history, targetPrice = null }: Props) {
             // 역대 최저가: 점 위에 가격. 오른쪽 가장자리에 가까우면 글자가 잘리지 않게 오른쪽 정렬
             const point = hasLow ? chart.getDatasetMeta(0).data[minIndex] : null
             if (point) {
-                // 선과 겹쳐도 읽히도록 어두운 바탕과 금색 테두리의 알약 모양 상자 위에 씀
+                // 점 바로 위에 붙여서, 어두운 바탕의 알약 모양 상자 위에 글자를 맨 위로 덮어 씀
                 const text = `${lowLabel} ${formatPrice(rangeLow ?? 0)}`
-                const w = ctx.measureText(text).width + 16
-                const h = 22
+                ctx.font = '600 10px sans-serif' // 라벨 글자는 작게
+                const w = ctx.measureText(text).width + 12
+                const h = 18
                 // 오른쪽 가장자리에 가까우면 상자가 잘리지 않게 안쪽으로 당김
                 const x = Math.min(Math.max(point.x - w / 2, chartArea.left), chartArea.right - w)
-                const y = point.y - 18 - h
-                ctx.fillStyle = 'rgba(14, 15, 20, 0.95)'
-                ctx.strokeStyle = GOLD
+                const y = point.y - 14 - h
+                ctx.fillStyle = 'rgba(14, 15, 20, 0.7)' // 반투명한 어두운 바탕: 선이 은은하게 비치되 글자는 읽히게 함
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)'
                 ctx.lineWidth = 1
                 ctx.beginPath()
-                ctx.roundRect(x, y, w, h, 11)
+                ctx.roundRect(x, y, w, h, 9)
                 ctx.fill()
                 ctx.stroke()
                 ctx.fillStyle = GOLD
