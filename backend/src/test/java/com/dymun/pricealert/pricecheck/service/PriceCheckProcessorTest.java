@@ -1,4 +1,4 @@
-package com.dymun.pricealert.pricecheck;
+package com.dymun.pricealert.pricecheck.service;
 
 import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.notification.service.NotificationService;

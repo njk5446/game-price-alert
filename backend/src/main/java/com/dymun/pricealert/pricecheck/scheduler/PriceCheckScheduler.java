@@ -1,5 +1,6 @@
-package com.dymun.pricealert.pricecheck;
+package com.dymun.pricealert.pricecheck.scheduler;
 
+import com.dymun.pricealert.pricecheck.service.PriceCheckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

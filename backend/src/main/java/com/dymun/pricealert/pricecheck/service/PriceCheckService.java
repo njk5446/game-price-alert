@@ -1,4 +1,4 @@
-package com.dymun.pricealert.pricecheck;
+package com.dymun.pricealert.pricecheck.service;
 
 import com.dymun.pricealert.watchlist.entity.Watchlist;
 import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
