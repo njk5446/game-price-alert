@@ -30,3 +30,15 @@ git merge --ff-only "$commit"
 
 echo "Building and starting containers for $commit"
 docker compose up -d --build
+
+# 외부 포트를 열지 않고 Compose 내부에서 백엔드 기동을 확인한다.
+for attempt in {1..30}; do
+  if docker compose exec -T frontend wget -qO- -T 3 -t 1 http://backend:8080/actuator/health \
+      | grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"'; then
+    echo "Backend is UP for $commit"
+    exit 0
+  fi
+  sleep 3
+done
+echo "Backend health check failed for $commit" >&2
+exit 1

@@ -47,6 +47,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint) // 로그인 필요 -> 401 + JSON
                         .accessDeniedHandler(accessDeniedHandler)) // 권한 없음 -> 403 + JSON
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/games/**").permitAll() // 게임 조회(검색, 상세, 할인 목록)만 로그인 없이 허용
                         .requestMatchers(
                                 "/api/auth/**",
