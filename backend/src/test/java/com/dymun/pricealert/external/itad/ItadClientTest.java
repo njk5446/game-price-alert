@@ -6,16 +6,18 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-// ITAD로 실제로 나가는 요청 주소가 의도대로 만들어지는지 확인 (가짜 서버로 요청만 받아 봄, 외부 호출 없음)
+// 외부 호출 없이 ITAD 요청 구성과 응답 역직렬화를 검증한다.
 class ItadClientTest {
 
     private MockRestServiceServer server;
@@ -26,6 +28,80 @@ class ItadClientTest {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://itad.test");
         server = MockRestServiceServer.bindTo(builder).build();
         client = new ItadClient(builder.build());
+    }
+
+    @Test
+    void 게임_상세_이미지가_빈_배열이면_이미지만_null로_처리한다() {
+        String id = "018d937f-590c-728b-ac35-38bcff85f086";
+        server.expect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"id":"%s","title":"Elden Ring","type":"game","assets":[]}
+                        """.formatted(id), MediaType.APPLICATION_JSON));
+
+        var info = client.info(id).orElseThrow();
+
+        assertThat(info.getId()).isEqualTo(id);
+        assertThat(info.getTitle()).isEqualTo("Elden Ring");
+        assertThat(info.getAssets()).isNull();
+        server.verify();
+    }
+
+    @Test
+    void 게임_상세_이미지_객체는_기존대로_읽는다() {
+        server.expect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"assets":{"boxart":"cover.jpg","banner400":"banner.jpg"}}
+                        """, MediaType.APPLICATION_JSON));
+
+        var assets = client.info("game-id").orElseThrow().getAssets();
+        assertThat(assets.getBoxart()).isEqualTo("cover.jpg");
+        assertThat(assets.getBanner400()).isEqualTo("banner.jpg");
+        server.verify();
+    }
+
+    @Test
+    void 게임_상세_이미지가_비어있지_않은_배열이면_오류를_숨기지_않는다() {
+        server.expect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"assets":[{"boxart":"cover.jpg"}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.info("game-id"))
+                .isInstanceOf(RestClientException.class)
+                .hasRootCauseInstanceOf(tools.jackson.databind.exc.MismatchedInputException.class);
+        server.verify();
+    }
+
+    // 목록에서 한 게임만 이미지가 []로 와도 페이지 전체가 실패하면 안 됨
+    @Test
+    void 할인_목록_중_한_게임의_이미지가_빈_배열이어도_목록_전체를_읽는다() {
+        server.expect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"nextOffset":2,"hasMore":true,"list":[
+                          {"id":"a","title":"Elden Ring","type":"game","assets":[]},
+                          {"id":"b","title":"Hades","type":"game","assets":{"boxart":"cover.jpg","banner400":"banner.jpg"}}
+                        ]}
+                        """, MediaType.APPLICATION_JSON));
+
+        var list = client.deals(0, 20, null, null, null, false).getList();
+
+        assertThat(list).hasSize(2);
+        assertThat(list.get(0).getAssets()).isNull();
+        assertThat(list.get(1).getAssets().getBoxart()).isEqualTo("cover.jpg");
+        server.verify();
+    }
+
+    @Test
+    void 할인_목록_이미지가_비어있지_않은_배열이면_오류를_숨기지_않는다() {
+        server.expect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"list":[{"id":"a","assets":[{"boxart":"cover.jpg"}]}]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.deals(0, 20, null, null, null, false))
+                .isInstanceOf(RestClientException.class)
+                .hasRootCauseInstanceOf(tools.jackson.databind.exc.MismatchedInputException.class);
+        server.verify();
     }
 
     private URI captureDealsRequest(String sort, String tag, String keyword, boolean includeNonDeals) {

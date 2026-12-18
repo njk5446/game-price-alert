@@ -2,6 +2,11 @@ package com.dymun.pricealert.external.itad.dto;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.util.List;
 
@@ -20,7 +25,8 @@ public class ItadDealsResponse {
         private String id; // ITAD 게임 id
         private String title; // 게임 제목
         private String type; // game, dlc, package 등 - 현재는 game만 걸러서 씀
-        private Assets assets; // 이미지(박스아트, 배너) 정보
+        @JsonDeserialize(using = AssetsDeserializer.class)
+        private Assets assets; // 이미지(박스아트, 배너) 정보 (비어 있을 수 있어 사용 전 null 체크 필요)
         private Deal deal; // 할인 정보
     }
 
@@ -30,6 +36,20 @@ public class ItadDealsResponse {
     public static class Assets {
         private String boxart; // 카드/목록용 세로 이미지
         private String banner400; // 가로 배너 이미지
+    }
+
+    // ITAD가 빈 이미지 정보를 {} 대신 []로 보내는 경우만 null로 허용한다. 값이 든 배열은 그대로 실패시킨다.
+    public static class AssetsDeserializer extends ValueDeserializer<Assets> {
+        @Override
+        public Assets deserialize(JsonParser parser, DeserializationContext context) {
+            if (parser.currentToken() != JsonToken.START_ARRAY) {
+                return context.readValue(parser, Assets.class);
+            }
+            if (parser.nextToken() == JsonToken.END_ARRAY) {
+                return null;
+            }
+            return context.reportInputMismatch(Assets.class, "Expected an assets object or an empty array");
+        }
     }
 
     // 할인 정보
