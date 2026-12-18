@@ -23,3 +23,69 @@ jobs:
       - name: Build and test backend
         working-directory: backend
         run: ./gradlew build --no-daemon
+
+  deploy:
+    name: Check deployment conditions
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Log the commit eligible for deployment
+        run: echo "Deployment conditions met for $GITHUB_SHA"
+
+      - name: Get runner public IPv4
+        id: runner_ip
+        shell: bash
+        run: |
+          ip=$(curl -4 -fsS --max-time 10 --retry 2 https://checkip.amazonaws.com)
+          python3 - "$ip" <<'PY'
+          import ipaddress, sys
+          ip = ipaddress.IPv4Address(sys.argv[1])
+          if not ip.is_global or ip.is_multicast:
+              sys.exit("Expected a public IPv4 address")
+          PY
+          echo "ipv4=$ip" >> "$GITHUB_OUTPUT"
+
+      - name: Allow SSH from the deployment runner
+        id: allow_ssh
+        # STEP 6-7에서 규칙 삭제 단계를 추가한 뒤 활성화한다.
+        if: ${{ false }}
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          GROUP_ID: ${{ vars.DEPLOY_SECURITY_GROUP_ID }}
+          RUNNER_IP: ${{ steps.runner_ip.outputs.ipv4 }}
+        run: |
+          rule_id=$(aws ec2 authorize-security-group-ingress \
+            --group-id "$GROUP_ID" \
+            --protocol tcp --port 22 \
+            --cidr "${RUNNER_IP}/32" \
+            --query 'SecurityGroupRules[0].SecurityGroupRuleId' \
+            --output text)
+          [[ "$rule_id" =~ ^sgr-[0-9a-f]+$ ]] || exit 1
+          echo "rule_id=$rule_id" >> "$GITHUB_OUTPUT"
+
+      - name: Request deployment over SSH
+        if: steps.allow_ssh.outputs.rule_id != ''
+        shell: bash
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${EC2_HOST:?}" "${EC2_SSH_KEY:?}" "${EC2_KNOWN_HOSTS:?}"
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/known_hosts"; rmdir "$dir"' EXIT
+          printf '%s\n' "${EC2_SSH_KEY//$'\r'/}" > "$dir/key"
+          unset EC2_SSH_KEY
+          chmod 600 "$dir/key"
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > "$dir/known_hosts"
+
+          ssh -4 -T -i "$dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsF`1ile="$dir/known_hosts" \
+            -o ConnectTimeout=15 "ubuntu@$EC2_HOST" "deploy $GITHUB_SHA"
