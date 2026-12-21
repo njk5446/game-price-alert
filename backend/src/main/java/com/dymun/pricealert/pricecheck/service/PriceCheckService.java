@@ -9,7 +9,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 // 가격 확인 배치 로직: 찜한 게임들의 가격을 확인해서 목표가 도달 시 알림 발송
 @Slf4j
@@ -30,17 +34,17 @@ public class PriceCheckService {
             return;
         }
 
-        // 2. 찜한 게임들의 itad_id를 중복 없이 모으기
-        List<String> itadIds = new ArrayList<>();
+        // 2. 처음 등장한 순서를 유지하면서 게임 ID 중복 제거
+        Set<String> itadIds = new LinkedHashSet<>();
         for (Watchlist watchlist : allWatchlists) {
-            String itadId = watchlist.getGame().getItadId().toString();
-            if (!itadIds.contains(itadId)) {
-                itadIds.add(itadId);
-            }
+            itadIds.add(watchlist.getGame().getItadId().toString());
         }
 
-        // 3. ITAD에 한번에 가격 물어보기
-        List<ItadPriceResponse> priceResults = itadClient.prices(itadIds);
+        // 3. 같은 ID가 여러 번 응답되면 기존처럼 첫 번째 결과를 사용
+        Map<String, ItadPriceResponse> pricesById = new HashMap<>();
+        for (ItadPriceResponse result : itadClient.prices(new ArrayList<>(itadIds))) {
+            pricesById.putIfAbsent(result.getId(), result);
+        }
 
         // 4. 찜 목록을 하나씩 다 조회하고, 가격을 확인하고 처리 (한 건이 실패해도 나머지는 계속 처리)
         int successCount = 0;
@@ -48,8 +52,8 @@ public class PriceCheckService {
         for (Watchlist watchlist : allWatchlists) {
             String itadId = watchlist.getGame().getItadId().toString();
 
-            // 4-1. priceResults 중에서, 이 게임에 해당하는 결과 찾기
-            ItadPriceResponse matchedResult = findMatchingResult(priceResults, itadId);
+            // 4-1. 게임 ID로 가격 조회
+            ItadPriceResponse matchedResult = pricesById.get(itadId);
             if (matchedResult == null) {
                 continue; // 못 찾으면 이 watchlist는 건너뜀
             }
@@ -77,13 +81,4 @@ public class PriceCheckService {
         log.info("가격 체크 완료 - 전체 {}건, 성공 {}건, 실패 {}건", allWatchlists.size(), successCount, failCount);
     }
 
-    // priceResults 중에서 itadId가 일치하는 것을 찾는 메서드
-    private ItadPriceResponse findMatchingResult(List<ItadPriceResponse> priceResults, String itadId) {
-        for (ItadPriceResponse result : priceResults) {
-            if (result.getId().equals(itadId)) {
-                return result;
-            }
-        }
-        return null;
-    }
 }
