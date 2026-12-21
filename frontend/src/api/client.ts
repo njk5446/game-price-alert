@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getToken, removeToken } from "../auth/token.ts";
+import { getToken, isSessionCurrent, removeToken } from "../auth/token.ts";
 
 // 백엔드 호출용 공통 인스턴스. vite 프록시(/api)를 거친다
 const client = axios.create({
@@ -8,6 +8,8 @@ const client = axios.create({
 
 // 요청마다 토큰 첨부
 client.interceptors.request.use((config) => {
+    // storage 이벤트 처리 전에 클릭한 경우에도 다른 계정으로 요청하지 않는다.
+    if (!isSessionCurrent()) throw new axios.CanceledError('로그인 계정이 변경되었습니다.')
     const token = getToken()
     if (token) {
         config.headers.Authorization = `Bearer ${token}`
@@ -15,11 +17,24 @@ client.interceptors.request.use((config) => {
     return config
 })
 
-// 응답마다 401 확인 (토큰이 있었는데 401이면 만료/변조)
+// 이전 계정의 늦은 응답으로 현재 화면이나 새 토큰을 변경하지 않는다.
+function matchesSession(authorization: unknown) {
+    const token = getToken()
+    return isSessionCurrent() && authorization === (token ? `Bearer ${token}` : undefined)
+}
+
 client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        if (!matchesSession(response.config.headers.Authorization)) {
+            throw new axios.CanceledError('로그인 계정이 변경되었습니다.')
+        }
+        return response
+    },
     (error) => {
-        if (isUnauthorized(error) && getToken()) {
+        if (error.config && !matchesSession(error.config.headers?.Authorization)) {
+            return Promise.reject(new axios.CanceledError('로그인 계정이 변경되었습니다.'))
+        }
+        if (error.config && isUnauthorized(error) && getToken()) {
             removeToken()
             window.dispatchEvent(new Event('auth-expired')) // 만료 신호
         }

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { deleteAccount } from '../api/auth'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { removeToken } from '../auth/token'
 import Modal from '../components/Modal'
 
 // 내 계정: 가입 정보를 보여 주고, 맨 아래에 회원 탈퇴를 둠
@@ -31,7 +32,8 @@ export default function Account() {
         setSubmitting(true)
         try {
             await deleteAccount(password)
-            // 서버에서 계정이 사라졌으니 탈퇴 완료 화면으로 보냄 (로그아웃은 그 화면에서 처리)
+            // 완료 화면을 다시 열 때 다른 계정이 로그아웃되지 않도록 탈퇴 성공 시점에만 토큰을 지운다.
+            removeToken()
             navigate('/account/deleted', { replace: true, state: { deleted: true } })
         } catch (err) {
             // 비밀번호가 틀리면 서버가 400과 이유를 줌: 창 안에 그대로 보여 줌

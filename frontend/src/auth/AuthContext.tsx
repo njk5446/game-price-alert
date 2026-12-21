@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { getMe } from '../api/auth'
 import type { Me } from '../api/auth'
 import { isUnauthorized } from '../api/client'
-import { getToken, removeToken } from './token'
+import { getToken, removeToken, watchSessionChanges } from './token'
 
 // 공유할 값
 interface AuthContextValue {
@@ -18,6 +18,8 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [me, setMe] = useState<Me | null>(null)
     const [loading, setLoading] = useState(true)
+
+    useEffect(watchSessionChanges, [])
 
     // 내 정보 다시 조회
     const refresh = async () => {

@@ -1,17 +1,18 @@
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { getToken } from '../auth/token'
 
 // 회원 탈퇴를 마친 뒤 보여 주는 화면
 // 탈퇴 직후에만 보이게 하려고 이동할 때 넘긴 표시(state)를 확인하고, 주소를 직접 입력해 들어오면 홈으로 보냄
-// 로그아웃은 여기서 처리: 내 계정 화면에서 먼저 로그아웃하면 "로그인 필요" 보호가 먼저 반응해 로그인 화면으로 튕김
+// 탈퇴한 탭의 화면 상태만 갱신한다. 새 계정이 로그인했다면 홈으로 보낸다.
 export default function AccountDeleted() {
     const location = useLocation()
-    const { logout } = useAuth()
-    const deleted = (location.state as { deleted?: boolean } | null)?.deleted === true
+    const { refresh } = useAuth()
+    const deleted = !getToken() && (location.state as { deleted?: boolean } | null)?.deleted === true
 
     useEffect(() => {
-        if (deleted) logout()
+        if (deleted) void refresh()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [deleted])
 
