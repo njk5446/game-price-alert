@@ -4,6 +4,7 @@ import com.dymun.pricealert.external.itad.dto.ItadHistoryResponse;
 import com.dymun.pricealert.external.itad.dto.ItadPriceResponse;
 import com.dymun.pricealert.external.itad.dto.ItadDealsResponse;
 import com.dymun.pricealert.external.itad.dto.ItadGameInfoResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 
 // ITAD API 호출하는 클라이언트
+@Slf4j
 @Component
 public class ItadClient {
 
@@ -24,8 +26,8 @@ public class ItadClient {
 
     private final RestClient restClient;
 
-    // API 호출 최대 재시도 횟수
-    private static final int MAX_RETRY_COUNT = 3;
+    // 최초 요청을 포함한 최대 시도 횟수
+    private static final int MAX_ATTEMPTS = 3;
 
     // ITAD 가격 조회 API는 요청 1회당 게임 ID를 최대 200개까지만 받음 (ITAD API 쪽에서 명시한 제약)
     private static final int PRICE_CHUNK_SIZE = 200;
@@ -68,12 +70,29 @@ public class ItadClient {
     // 찜한 게임들의 현재 가격을 ITAD에서 조회 (내 찜 목록 현재가 표시, 배치의 목표가 비교에 사용)
     // gameIds가 200개를 넘으면 200개씩 잘라서 가격 조회 요청을 여러 번 나눠 보내고, 결과를 합쳐서 반환
     public List<ItadPriceResponse> prices(List<String> gameIds) {
+        return fetchPrices(gameIds, false);
+    }
+
+    public List<ItadPriceResponse> pricesForBatch(List<String> gameIds) {
+        return fetchPrices(gameIds, true);
+    }
+
+    private List<ItadPriceResponse> fetchPrices(List<String> gameIds, boolean allowPartialResults) {
         List<ItadPriceResponse> allResults = new ArrayList<>();
 
         for (int i = 0; i < gameIds.size(); i += PRICE_CHUNK_SIZE) {
             int end = Math.min(i + PRICE_CHUNK_SIZE, gameIds.size());
             List<String> chunk = gameIds.subList(i, end);
-            allResults.addAll(requestPricesWithRetry(chunk));
+            try {
+                allResults.addAll(requestPricesWithRetry(chunk));
+            } catch (HttpClientErrorException.TooManyRequests e) {
+                if (!allowPartialResults || allResults.isEmpty()) {
+                    throw new ItadApiException("가격 조회 재시도 횟수를 초과했습니다", e);
+                }
+                log.warn("ITAD 429 재시도 소진으로 추가 요청 중단 - 전체 ID {}개, 확보한 응답 {}개, 실패한 묶음의 ID {}개, 미요청 {}개",
+                        gameIds.size(), allResults.size(), chunk.size(), gameIds.size() - end);
+                break;
+            }
         }
 
         return allResults;
@@ -145,7 +164,7 @@ public class ItadClient {
     }
 
     // 게임 ID 200개 이하로 이루어진 chunk 하나의 가격을 ITAD 가격 조회 API로 실제 요청
-    // 429가 오면 Retry-After만큼 기다렸다가 재시도, MAX_RETRY_COUNT만큼 계속 실패하면 포기하고 예외 발생
+    // 429가 반복되면 호출자가 부분 결과 사용 여부를 결정한다.
     private List<ItadPriceResponse> requestPricesWithRetry(List<String> chunk) {
         int attempt = 0;
 
@@ -162,8 +181,8 @@ public class ItadClient {
                         .body(new ParameterizedTypeReference<List<ItadPriceResponse>>() {});
             } catch (HttpClientErrorException.TooManyRequests e) {
                 attempt++;
-                if (attempt >= MAX_RETRY_COUNT) {
-                    throw new ItadApiException("가격 조회 재시도 횟수를 초과했습니다", e);
+                if (attempt >= MAX_ATTEMPTS) {
+                    throw e;
                 }
                 long waitSeconds = parseRetryAfterSeconds(e);
                 sleep(waitSeconds);

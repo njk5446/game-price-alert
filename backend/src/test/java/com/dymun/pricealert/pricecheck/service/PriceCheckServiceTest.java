@@ -40,7 +40,7 @@ class PriceCheckServiceTest {
                 watch(1, a), watch(2, b), watch(3, a), watch(4, missing)));
         ItadClient client = mock(ItadClient.class);
         PriceCheckProcessor processor = mock(PriceCheckProcessor.class);
-        when(client.prices(List.of(a.getItadId().toString(), b.getItadId().toString(),
+        when(client.pricesForBatch(List.of(a.getItadId().toString(), b.getItadId().toString(),
                 missing.getItadId().toString()))).thenReturn(List.of(price(b, 8000), price(a, 9000), price(a, 7000)));
 
         new PriceCheckService(repository, client, processor).checkPrices();
@@ -77,7 +77,7 @@ class PriceCheckServiceTest {
         when(repository.findAllWithGameAndUser()).thenReturn(watches);
         ItadClient client = new ItadClient(null) {
             @Override
-            public List<ItadPriceResponse> prices(List<String> ids) {
+            public List<ItadPriceResponse> pricesForBatch(List<String> ids) {
                 assertEquals(unique, ids.size());
                 return prices;
             }

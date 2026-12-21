@@ -3,6 +3,7 @@ package com.dymun.pricealert.external.itad;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -11,11 +12,14 @@ import org.springframework.web.client.RestClientException;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 // 외부 호출 없이 ITAD 요청 구성과 응답 역직렬화를 검증한다.
 class ItadClientTest {
@@ -28,6 +32,58 @@ class ItadClientTest {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://itad.test");
         server = MockRestServiceServer.bindTo(builder).build();
         client = new ItadClient(builder.build());
+    }
+
+    @Test
+    void 배치에서_429가_계속되면_앞선_결과만_반환하고_다음_묶음을_요청하지_않는다() {
+        var ids = IntStream.range(0, 650).mapToObj(Integer::toString).toList();
+        expectPrice("0");
+        expectPrice("200");
+        expectRateLimit(3);
+
+        var results = client.pricesForBatch(ids);
+
+        assertThat(results).extracting("id").containsExactly("0", "200");
+        server.verify();
+    }
+
+    @Test
+    void 첫_묶음부터_429가_계속되면_배치가_실패한다() {
+        expectRateLimit(3);
+        assertThatThrownBy(() -> client.pricesForBatch(List.of("0")))
+                .isInstanceOf(ItadApiException.class);
+        server.verify();
+    }
+
+    @Test
+    void 일반_조회는_429가_계속되면_부분_결과를_반환하지_않는다() {
+        var ids = IntStream.range(0, 201).mapToObj(Integer::toString).toList();
+        expectPrice("0");
+        expectRateLimit(3);
+        assertThatThrownBy(() -> client.prices(ids)).isInstanceOf(ItadApiException.class);
+        server.verify();
+    }
+
+    @Test
+    void 재시도가_성공하면_다음_묶음도_조회한다() {
+        var ids = IntStream.range(0, 201).mapToObj(Integer::toString).toList();
+        expectRateLimit(2);
+        expectPrice("0");
+        expectPrice("200");
+        assertThat(client.pricesForBatch(ids)).extracting("id").containsExactly("0", "200");
+        server.verify();
+    }
+
+    private void expectPrice(String id) {
+        server.expect(method(HttpMethod.POST))
+                .andRespond(withSuccess("[{\"id\":\"" + id + "\"}]", MediaType.APPLICATION_JSON));
+    }
+
+    private void expectRateLimit(int attempts) {
+        for (int i = 0; i < attempts; i++) {
+            server.expect(method(HttpMethod.POST))
+                    .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "0"));
+        }
     }
 
     @Test

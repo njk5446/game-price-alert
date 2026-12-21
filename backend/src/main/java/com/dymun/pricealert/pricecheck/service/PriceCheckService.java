@@ -42,7 +42,7 @@ public class PriceCheckService {
 
         // 3. 같은 ID가 여러 번 응답되면 기존처럼 첫 번째 결과를 사용
         Map<String, ItadPriceResponse> pricesById = new HashMap<>();
-        for (ItadPriceResponse result : itadClient.prices(new ArrayList<>(itadIds))) {
+        for (ItadPriceResponse result : itadClient.pricesForBatch(new ArrayList<>(itadIds))) {
             pricesById.putIfAbsent(result.getId(), result);
         }
 
