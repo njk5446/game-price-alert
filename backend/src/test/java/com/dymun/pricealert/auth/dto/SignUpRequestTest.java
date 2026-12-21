@@ -6,6 +6,7 @@ import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -32,6 +33,31 @@ class SignUpRequestTest {
         ReflectionTestUtils.setField(req, "password", password);
         ReflectionTestUtils.setField(req, "signupToken", "a".repeat(64));
         return req;
+    }
+
+    @Test
+    void 가입_토큰이_64자리_소문자_16진수이면_통과한다() {
+        SignUpRequest req = request("Abcdef1!");
+        ReflectionTestUtils.setField(req, "signupToken", "0123456789abcdef".repeat(4));
+        assertThat(validator.validate(req)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "abc"})
+    void 가입_토큰이_없거나_형식이_잘못되면_거부한다(String token) {
+        SignUpRequest req = request("Abcdef1!");
+        ReflectionTestUtils.setField(req, "signupToken", token);
+        assertThat(validator.validate(req))
+                .extracting(v -> v.getPropertyPath().toString()).contains("signupToken");
+    }
+
+    @Test
+    void 가입_토큰은_길이와_허용_문자를_모두_검사한다() {
+        for (String token : new String[]{"a".repeat(63), "a".repeat(65), "A".repeat(64), "g".repeat(64)}) {
+            assertThat(validator.validateValue(SignUpRequest.class, "signupToken", token))
+                    .as("signupToken=%s", token).isNotEmpty();
+        }
     }
 
     private boolean hasPasswordViolation(String password) {
