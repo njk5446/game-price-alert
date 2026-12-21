@@ -301,7 +301,7 @@ class EmailVerificationServiceTest {
 
     @Test
     void 인증_기록이_없으면_가입을_거부한다() {
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
                 .isInstanceOf(BadRequestException.class)
@@ -310,7 +310,7 @@ class EmailVerificationServiceTest {
 
     @Test
     void 번호만_받고_확인하지_않았으면_가입을_거부한다() {
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE))
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE))
                 .thenReturn(Optional.of(verificationSentAt(LocalDateTime.now())));
 
         assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE)).isInstanceOf(BadRequestException.class);
@@ -321,7 +321,7 @@ class EmailVerificationServiceTest {
         EmailVerification existing = verificationSentAt(LocalDateTime.now());
         existing.markVerified(LocalDateTime.now());
         existing.issueProofToken("a".repeat(64));
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
 
         service.consumeVerified("  A@Example.COM ", "a".repeat(64), PURPOSE);
         verify(emailVerificationRepository).delete(existing);
@@ -332,7 +332,7 @@ class EmailVerificationServiceTest {
         EmailVerification existing = verificationSentAt(LocalDateTime.now());
         existing.markVerified(LocalDateTime.now().minus(EmailVerificationService.VERIFIED_VALID_FOR).minusSeconds(1));
         existing.issueProofToken("a".repeat(64));
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE)).isInstanceOf(BadRequestException.class);
     }
@@ -393,6 +393,7 @@ class EmailVerificationServiceTest {
         when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
         String token = service.verifyCodeAndIssueToken(EMAIL, CODE, PURPOSE);
 
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
         service.consumeVerified(EMAIL, token, PURPOSE);
 
         verify(emailVerificationRepository).delete(existing);
@@ -404,23 +405,23 @@ class EmailVerificationServiceTest {
         EmailVerification verified = verificationSentAt(LocalDateTime.now().minusMinutes(1));
         verified.markVerified(LocalDateTime.now());
         verified.issueProofToken("a".repeat(64));
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(verified));
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(verified));
         assertThatThrownBy(() -> service.consumeVerified(EMAIL, "b".repeat(64), PURPOSE))
                 .isInstanceOf(BadRequestException.class).hasMessage(EmailVerificationService.INVALID_PROOF_MESSAGE);
 
         EmailVerification notVerified = verificationSentAt(LocalDateTime.now().minusMinutes(1));
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(notVerified));
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(notVerified));
         assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
                 .isInstanceOf(BadRequestException.class);
 
         EmailVerification old = verificationSentAt(LocalDateTime.now().minusMinutes(30));
         old.markVerified(LocalDateTime.now().minusMinutes(11));
         old.issueProofToken("a".repeat(64));
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(old));
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(old));
         assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
                 .isInstanceOf(BadRequestException.class);
 
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
+        when(emailVerificationRepository.findForUpdateByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
                 .isInstanceOf(BadRequestException.class);
 

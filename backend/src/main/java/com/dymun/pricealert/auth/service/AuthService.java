@@ -87,8 +87,8 @@ public class AuthService {
         return emailVerificationService.verifyCodeAndIssueToken(rawEmail, code, VerificationPurpose.PASSWORD_RESET);
     }
 
-    // 비밀번호 재설정: 토큰 확인(맞으면 인증 기록 폐기) → 새 비밀번호를 암호화해서 저장
-    // 인증 기록을 먼저 지우는 이유: 비밀번호 변경이 실패해도 그 인증은 다시 쓸 수 없게 하려는 것 (이 경우 사용자는 인증번호를 새로 받으면 됨)
+    // 비밀번호 변경이 실패하면 인증 기록 삭제도 롤백한다.
+    @Transactional
     public void resetPassword(String rawEmail, String resetToken, String newPassword) {
         String email = EmailNormalizer.normalize(rawEmail);
 
@@ -98,7 +98,6 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException(EmailVerificationService.INVALID_PROOF_MESSAGE));
         user.changePassword(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
     }
 
     // 로그인: 인증에 성공하면 JWT 발급

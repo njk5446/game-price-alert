@@ -183,7 +183,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void 토큰이_맞으면_인증을_먼저_폐기한_뒤_새_비밀번호를_암호화해서_저장한다() {
+    void 토큰을_사용한_뒤_조회한_회원의_비밀번호를_변경한다() {
         User user = new User("a@example.com", "old-encoded");
         when(userRepository.findByEmail("a@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.encode("NewPassw0rd!")).thenReturn("new-encoded");
@@ -192,7 +192,7 @@ class AuthServiceTest {
 
         InOrder order = inOrder(emailVerificationService, userRepository);
         order.verify(emailVerificationService).consumeVerified("a@example.com", "t".repeat(64), PASSWORD_RESET);
-        order.verify(userRepository).save(user);
+        order.verify(userRepository).findByEmail("a@example.com");
         assertThat(user.getPassword()).isEqualTo("new-encoded");
     }
 
@@ -205,7 +205,7 @@ class AuthServiceTest {
                 .isInstanceOf(BadRequestException.class);
 
         verifyNoInteractions(passwordEncoder);
-        verify(userRepository, never()).save(any());
+        verifyNoInteractions(userRepository);
     }
 
     @Test
@@ -216,6 +216,6 @@ class AuthServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage(EmailVerificationService.INVALID_PROOF_MESSAGE);
 
-        verify(userRepository, never()).save(any());
+        verifyNoInteractions(passwordEncoder);
     }
 }

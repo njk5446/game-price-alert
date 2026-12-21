@@ -130,10 +130,9 @@ public class EmailVerificationService {
     // 이메일만 맞아서는 통과하지 못함: 토큰은 번호를 맞힌 사람만 알고 있음
     public void consumeVerified(String rawEmail, String proofToken, VerificationPurpose purpose) {
         String email = EmailNormalizer.normalize(rawEmail);
-        LocalDateTime now = LocalDateTime.now();
-
-        EmailVerification verification = emailVerificationRepository.findByEmailAndPurpose(email, purpose)
-                .filter(v -> v.isVerifiedWithin(now, VERIFIED_VALID_FOR) && v.matchesProofToken(proofToken))
+        // 잠금 대기 중에도 토큰이 만료될 수 있어 조회 후 시각을 확인한다.
+        EmailVerification verification = emailVerificationRepository.findForUpdateByEmailAndPurpose(email, purpose)
+                .filter(v -> v.isVerifiedWithin(LocalDateTime.now(), VERIFIED_VALID_FOR) && v.matchesProofToken(proofToken))
                 .orElseThrow(() -> new BadRequestException(INVALID_PROOF_MESSAGE));
 
         emailVerificationRepository.delete(verification);
