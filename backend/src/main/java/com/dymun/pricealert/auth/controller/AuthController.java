@@ -5,11 +5,10 @@ import com.dymun.pricealert.auth.dto.LoginResponse;
 import com.dymun.pricealert.auth.dto.ResetPasswordRequest;
 import com.dymun.pricealert.auth.dto.ResetTokenResponse;
 import com.dymun.pricealert.auth.dto.SignUpRequest;
+import com.dymun.pricealert.auth.dto.SignupTokenResponse;
 import com.dymun.pricealert.auth.service.AuthService;
-import com.dymun.pricealert.email.service.EmailVerificationService;
 import com.dymun.pricealert.email.dto.SendCodeRequest;
 import com.dymun.pricealert.email.dto.VerifyCodeRequest;
-import com.dymun.pricealert.email.entity.VerificationPurpose;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
-    private final EmailVerificationService emailVerificationService; // 번호 확인은 사용자 정보가 필요 없어서 AuthService를 거치지 않고 바로 부름
 
     // 이메일을 URL이 아닌 POST 바디로 받음: URL에 남으면 서버 접근 로그에 기록되기 때문
     @Operation(summary = "인증번호 발송", description = "이메일로 6자리 인증번호를 보냅니다. 이미 가입된 이메일이면 보내지 않습니다.")
@@ -36,10 +34,10 @@ public class AuthController {
         authService.sendSignupCode(req.getEmail());
     }
 
-    @Operation(summary = "인증번호 확인", description = "받은 인증번호가 맞는지 확인하고, 맞으면 이메일 인증을 완료합니다.")
+    @Operation(summary = "인증번호 확인", description = "인증번호가 맞으면 회원가입에 쓸 토큰을 돌려줍니다.")
     @PostMapping("/verify-code")
-    public void verifyCode(@Valid @RequestBody VerifyCodeRequest req) {
-        emailVerificationService.verifyCode(req.getEmail(), req.getCode(), VerificationPurpose.SIGNUP);
+    public SignupTokenResponse verifyCode(@Valid @RequestBody VerifyCodeRequest req) {
+        return new SignupTokenResponse(authService.verifySignupCode(req.getEmail(), req.getCode()));
     }
 
     @Operation(summary = "회원가입", description = "이메일과 비밀번호로 회원가입합니다.")

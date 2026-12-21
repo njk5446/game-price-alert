@@ -176,6 +176,13 @@ class AuthServiceTest {
     }
 
     @Test
+    void 가입_인증번호를_SIGNUP_용도로_검증하고_발급된_토큰을_돌려준다() {
+        when(emailVerificationService.verifyCode("a@example.com", "123456", SIGNUP)).thenReturn("signup-token");
+
+        assertThat(authService.verifySignupCode("a@example.com", "123456")).isEqualTo("signup-token");
+    }
+
+    @Test
     void 재설정_인증번호_확인은_이메일_서비스에_위임하고_토큰을_돌려준다() {
         when(emailVerificationService.verifyCodeAndIssueToken("a@example.com", "123456", PASSWORD_RESET)).thenReturn("token");
 

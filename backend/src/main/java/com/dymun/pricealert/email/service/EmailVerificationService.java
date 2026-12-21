@@ -54,8 +54,8 @@ public class EmailVerificationService {
         emailService.send(email, subjectOf(purpose), buildMessage(code));
     }
 
-    // 번호 확인: 맞으면 인증 완료로 기록. 만료, 틀린 횟수 초과, 번호 불일치는 예외
-    public void verifyCode(String rawEmail, String inputCode, VerificationPurpose purpose) {
+    // 가입용 인증번호를 확인하고 성공하면 가입 토큰을 발급한다.
+    public String verifyCode(String rawEmail, String inputCode, VerificationPurpose purpose) {
         String email = EmailNormalizer.normalize(rawEmail);
         LocalDateTime now = LocalDateTime.now();
 
@@ -76,8 +76,7 @@ public class EmailVerificationService {
             throw new BadRequestException(wrongCodeMessage(verification.remainingAttempts(MAX_ATTEMPTS)));
         }
 
-        verification.markVerified(now);
-        emailVerificationRepository.save(verification);
+        return issueProofToken(verification, now);
     }
 
     // 틀렸을 때 안내 문구: 남은 기회를 알려 주고, 마지막 기회까지 썼으면 잠겼다고 알려 줌
@@ -116,6 +115,10 @@ public class EmailVerificationService {
             throw new BadRequestException(INVALID_CODE_MESSAGE);
         }
 
+        return issueProofToken(verification, now);
+    }
+
+    private String issueProofToken(EmailVerification verification, LocalDateTime now) {
         String token = generateProofToken();
         verification.markVerified(now);
         verification.issueProofToken(token);

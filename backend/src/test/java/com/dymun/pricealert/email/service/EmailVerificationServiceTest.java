@@ -158,12 +158,14 @@ class EmailVerificationServiceTest {
     }
 
     @Test
-    void 번호가_맞으면_인증_완료로_기록한다() {
+    void 번호가_맞으면_인증_완료로_기록하고_가입_토큰을_발급한다() {
         EmailVerification existing = verificationSentAt(LocalDateTime.now());
         when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
 
-        service.verifyCode(EMAIL, CODE, PURPOSE);
+        String token = service.verifyCode(EMAIL, CODE, PURPOSE);
 
+        assertThat(token).matches("[0-9a-f]{64}");
+        assertThat(existing.matchesProofToken(token)).isTrue();
         assertThat(existing.isVerifiedWithin(LocalDateTime.now(), EmailVerificationService.VERIFIED_VALID_FOR)).isTrue();
         verify(emailVerificationRepository).save(existing);
     }

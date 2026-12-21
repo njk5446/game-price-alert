@@ -40,6 +40,10 @@ public class AuthService {
         emailVerificationService.sendCode(email, VerificationPurpose.SIGNUP);
     }
 
+    public String verifySignupCode(String rawEmail, String code) {
+        return emailVerificationService.verifyCode(rawEmail, code, VerificationPurpose.SIGNUP);
+    }
+
     // 회원가입: 이메일 인증 확인 → 중복 체크 → 비밀번호 암호화해서 저장 → 인증 기록 삭제
     public void signUp(String rawEmail, String rawPassword) {
         String email = EmailNormalizer.normalize(rawEmail);
