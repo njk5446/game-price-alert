@@ -34,10 +34,10 @@ public class NotificationService {
         return notificationRepository.findByStatusWithUserAndGame(NotificationStatus.PENDING);
     }
 
-    // 발송 직전 재확인: 이 알림이 지금도 PENDING인지 (찜 삭제 등으로 취소됐으면 false)
+    // 목록 조회 후 회원 탈퇴로 삭제되거나 찜 변경으로 취소된 알림은 건너뛴다.
     @Transactional(readOnly = true)
     public boolean isPending(Long notificationId) {
-        return findById(notificationId).getStatus() == NotificationStatus.PENDING;
+        return notificationRepository.existsByIdAndStatus(notificationId, NotificationStatus.PENDING);
     }
 
     // 메일 발송 성공을 기록

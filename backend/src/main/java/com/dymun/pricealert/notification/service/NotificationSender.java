@@ -59,7 +59,7 @@ public class NotificationSender {
             markSent(notification.getId());
         }
 
-        log.info("알림 발송 완료 - 대상 {}건, 성공 {}건, 실패 {}건, 취소로 건너뜀 {}건", pendingList.size(), successCount, failCount, skipCount);
+        log.info("알림 발송 완료 - 대상 {}건, 성공 {}건, 실패 {}건, 건너뜀 {}건", pendingList.size(), successCount, failCount, skipCount);
     }
 
     // 발송 성공 기록. 메일은 이미 나갔으므로 기록이 실패해도 실패로 취급하지 않고 로그만 남긴다

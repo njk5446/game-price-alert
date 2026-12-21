@@ -2,6 +2,8 @@ package com.dymun.pricealert.notification.service;
 
 import com.dymun.pricealert.notification.sender.Notifier;
 import com.dymun.pricealert.notification.entity.Notification;
+import com.dymun.pricealert.notification.entity.NotificationStatus;
+import com.dymun.pricealert.notification.repository.NotificationRepository;
 import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.user.entity.User;
 import org.junit.jupiter.api.Test;
@@ -12,8 +14,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -81,6 +85,23 @@ class NotificationSenderTest {
         sender.sendPending();
 
         verify(notifier).send(eq("a@example.com"), anyString(), argThat((String text) -> !text.contains("스토어에서 보기")));
+    }
+
+    @Test
+    void 목록_조회_후_탈퇴한_회원의_알림이_삭제돼도_다음_회원에게_발송한다(@Mock NotificationRepository repository) {
+        Notification deleted = notification(1L, "deleted@example.com");
+        Notification next = notification(2L, "next@example.com");
+        when(repository.findByStatusWithUserAndGame(NotificationStatus.PENDING))
+                .thenReturn(List.of(deleted, next));
+        when(repository.existsByIdAndStatus(1L, NotificationStatus.PENDING)).thenReturn(false);
+        when(repository.existsByIdAndStatus(2L, NotificationStatus.PENDING)).thenReturn(true);
+        when(repository.findById(2L)).thenReturn(Optional.of(next));
+
+        new NotificationSender(new NotificationService(repository), notifier).sendPending();
+
+        verify(notifier, never()).send(eq("deleted@example.com"), anyString(), anyString());
+        verify(notifier).send(eq("next@example.com"), anyString(), anyString());
+        assertThat(next.getStatus()).isEqualTo(NotificationStatus.SENT);
     }
 
     @Test
