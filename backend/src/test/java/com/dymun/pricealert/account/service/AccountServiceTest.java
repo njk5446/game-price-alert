@@ -1,5 +1,6 @@
 package com.dymun.pricealert.account.service;
 
+import com.dymun.pricealert.email.repository.EmailVerificationRepository;
 import com.dymun.pricealert.user.repository.UserRepository;
 import com.dymun.pricealert.user.entity.User;
 import com.dymun.pricealert.global.exception.BadRequestException;
@@ -39,6 +40,9 @@ class AccountServiceTest {
     @Mock
     NotificationRepository notificationRepository;
 
+    @Mock
+    EmailVerificationRepository emailVerificationRepository;
+
     @InjectMocks
     AccountService accountService;
 
@@ -49,6 +53,7 @@ class AccountServiceTest {
         when(passwordEncoder.matches("Passw0rd!", "encoded")).thenReturn(true);
 
         accountService.deleteAccount(1L, "Passw0rd!");
+        verify(emailVerificationRepository).deleteByEmail("a@example.com");
 
         // 찜과 알림이 사용자를 가리키는 외래 키라 순서가 바뀌면 DB가 삭제를 막음
         InOrder order = inOrder(notificationRepository, watchlistRepository, userRepository);
@@ -66,7 +71,7 @@ class AccountServiceTest {
         assertThatThrownBy(() -> accountService.deleteAccount(1L, "wrong"))
                 .isInstanceOf(BadRequestException.class);
 
-        verifyNoInteractions(notificationRepository, watchlistRepository);
+        verifyNoInteractions(emailVerificationRepository, notificationRepository, watchlistRepository);
         verify(userRepository, never()).delete(any());
     }
 
@@ -77,6 +82,6 @@ class AccountServiceTest {
         assertThatThrownBy(() -> accountService.deleteAccount(1L, "Passw0rd!"))
                 .isInstanceOf(NotFoundException.class);
 
-        verifyNoInteractions(notificationRepository, watchlistRepository);
+        verifyNoInteractions(emailVerificationRepository, notificationRepository, watchlistRepository);
     }
 }

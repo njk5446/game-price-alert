@@ -1,5 +1,6 @@
 package com.dymun.pricealert.auth.service;
 
+import com.dymun.pricealert.account.service.AccountService;
 import com.dymun.pricealert.email.entity.EmailVerification;
 import com.dymun.pricealert.email.repository.EmailVerificationRepository;
 import com.dymun.pricealert.global.exception.BadRequestException;
@@ -23,6 +24,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static com.dymun.pricealert.email.entity.VerificationPurpose.PASSWORD_RESET;
+import static com.dymun.pricealert.email.entity.VerificationPurpose.SIGNUP;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -52,6 +54,30 @@ class PasswordResetIntegrationTest {
         verifications.save(new EmailVerification(email, PASSWORD_RESET, "123456",
                 LocalDateTime.now(), Duration.ofMinutes(5)));
         return authService.verifyPasswordResetCode(email, "123456");
+    }
+
+    @Test
+    void 탈퇴한_이메일의_인증만_삭제하고_재가입_후_이전_재설정_토큰을_거부한다(@Autowired AccountService accounts) {
+        String email = "rejoin@example.com";
+        String oldToken = issueToken(email);
+        String otherEmail = "remaining@example.com";
+        String otherToken = issueToken(otherEmail);
+        verifications.save(new EmailVerification(email, SIGNUP, "654321",
+                LocalDateTime.now(), Duration.ofMinutes(5)));
+
+        accounts.deleteAccount(users.findByEmail(email).orElseThrow().getId(), "OldPass1!");
+
+        assertThat(verifications.findByEmailAndPurpose(email, SIGNUP)).isEmpty();
+        assertThat(verifications.findByEmailAndPurpose(email, PASSWORD_RESET)).isEmpty();
+        assertThat(verifications.findByEmailAndPurpose(otherEmail, PASSWORD_RESET).orElseThrow()
+                .matchesProofToken(otherToken)).isTrue();
+
+        verifications.save(new EmailVerification(email, SIGNUP, "123456",
+                LocalDateTime.now(), Duration.ofMinutes(5)));
+        authService.signUp(email, "NewPass1!", authService.verifySignupCode(email, "123456"));
+        assertThatThrownBy(() -> authService.resetPassword(email, oldToken, "OtherPass1!"))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(encoder.matches("NewPass1!", users.findByEmail(email).orElseThrow().getPassword())).isTrue();
     }
 
     @Test
