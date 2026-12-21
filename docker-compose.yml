@@ -1,6 +1,14 @@
+# 컨테이너마다 현재 로그를 포함해 최대 3개 파일을 유지한다.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16
+    logging: *default-logging
     restart: unless-stopped
     environment:
       POSTGRES_DB: pricealert
@@ -16,6 +24,7 @@ services:
 
   backend:
     build: ./backend
+    logging: *default-logging
     restart: unless-stopped
     depends_on:
       db:
@@ -34,6 +43,7 @@ services:
 
   frontend:
     build: ./frontend
+    logging: *default-logging
     restart: unless-stopped
     depends_on:
       - backend
@@ -41,6 +51,7 @@ services:
 
   caddy:
     image: caddy:2
+    logging: *default-logging
     restart: unless-stopped
     depends_on:
       - frontend
