@@ -40,10 +40,10 @@ public class AuthController {
         return new SignupTokenResponse(authService.verifySignupCode(req.getEmail(), req.getCode()));
     }
 
-    @Operation(summary = "회원가입", description = "이메일과 비밀번호로 회원가입합니다.")
+    @Operation(summary = "회원가입", description = "이메일 인증으로 받은 signupToken과 이메일, 비밀번호로 회원가입합니다.")
     @PostMapping("/signup")
     public void signUp(@Valid @RequestBody SignUpRequest req) {
-        authService.signUp(req.getEmail(), req.getPassword());
+        authService.signUp(req.getEmail(), req.getPassword(), req.getSignupToken());
     }
 
     // 가입된 이메일인지 알려 주지 않기 위해 어떤 이메일이든 같은 성공 응답을 줌

@@ -30,6 +30,7 @@ class SignUpRequestTest {
         SignUpRequest req = new SignUpRequest();
         ReflectionTestUtils.setField(req, "email", "a@example.com");
         ReflectionTestUtils.setField(req, "password", password);
+        ReflectionTestUtils.setField(req, "signupToken", "a".repeat(64));
         return req;
     }
 

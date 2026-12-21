@@ -126,7 +126,7 @@ public class EmailVerificationService {
         return token;
     }
 
-    // 인증 사용(재설정용): 번호 확인 때 받은 토큰이 맞고 인증 후 정해진 시간 안이면 기록을 지워 한 번 쓴 인증은 다시 쓸 수 없게 함
+    // 인증 사용(가입 및 재설정용): 번호 확인 때 받은 토큰이 맞고 인증 후 정해진 시간 안이면 기록을 지워 한 번 쓴 인증은 다시 쓸 수 없게 함
     // 이메일만 맞아서는 통과하지 못함: 토큰은 번호를 맞힌 사람만 알고 있음
     public void consumeVerified(String rawEmail, String proofToken, VerificationPurpose purpose) {
         String email = EmailNormalizer.normalize(rawEmail);
@@ -137,24 +137,6 @@ public class EmailVerificationService {
                 .orElseThrow(() -> new BadRequestException(INVALID_PROOF_MESSAGE));
 
         emailVerificationRepository.delete(verification);
-    }
-
-    // 가입 전 확인: 이 이메일이 최근에 인증됐는지 (아니면 예외)
-    public void checkVerified(String rawEmail, VerificationPurpose purpose) {
-        String email = EmailNormalizer.normalize(rawEmail);
-
-        boolean verified = emailVerificationRepository.findByEmailAndPurpose(email, purpose)
-                .map(v -> v.isVerifiedWithin(LocalDateTime.now(), VERIFIED_VALID_FOR))
-                .orElse(false);
-        if (!verified) {
-            throw new BadRequestException("이메일 인증이 필요합니다.");
-        }
-    }
-
-    // 가입이 끝난 뒤 인증 기록 삭제: 한 번 쓴 인증은 다시 쓸 수 없게 함
-    public void remove(String rawEmail, VerificationPurpose purpose) {
-        String email = EmailNormalizer.normalize(rawEmail);
-        emailVerificationRepository.findByEmailAndPurpose(email, purpose).ifPresent(emailVerificationRepository::delete);
     }
 
     private void saveCode(String email, VerificationPurpose purpose, String code, LocalDateTime now) {

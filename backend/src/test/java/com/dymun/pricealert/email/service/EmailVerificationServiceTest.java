@@ -21,7 +21,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -304,9 +303,9 @@ class EmailVerificationServiceTest {
     void 인증_기록이_없으면_가입을_거부한다() {
         when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.checkVerified(EMAIL, PURPOSE))
+        assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("인증이 필요");
+                .hasMessage(EmailVerificationService.INVALID_PROOF_MESSAGE);
     }
 
     @Test
@@ -314,46 +313,28 @@ class EmailVerificationServiceTest {
         when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE))
                 .thenReturn(Optional.of(verificationSentAt(LocalDateTime.now())));
 
-        assertThatThrownBy(() -> service.checkVerified(EMAIL, PURPOSE)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE)).isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void 인증한_직후에는_가입을_허용한다() {
         EmailVerification existing = verificationSentAt(LocalDateTime.now());
         existing.markVerified(LocalDateTime.now());
+        existing.issueProofToken("a".repeat(64));
         when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
 
-        assertThatCode(() -> service.checkVerified(EMAIL, PURPOSE)).doesNotThrowAnyException();
+        service.consumeVerified("  A@Example.COM ", "a".repeat(64), PURPOSE);
+        verify(emailVerificationRepository).delete(existing);
     }
 
     @Test
     void 인증_유효_시간이_지나면_가입을_거부한다() {
         EmailVerification existing = verificationSentAt(LocalDateTime.now());
         existing.markVerified(LocalDateTime.now().minus(EmailVerificationService.VERIFIED_VALID_FOR).minusSeconds(1));
+        existing.issueProofToken("a".repeat(64));
         when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
 
-        assertThatThrownBy(() -> service.checkVerified(EMAIL, PURPOSE)).isInstanceOf(BadRequestException.class);
-    }
-
-    // ===== 가입 후 인증 기록 삭제 =====
-
-    @Test
-    void 인증_기록이_있으면_삭제한다() {
-        EmailVerification existing = verificationSentAt(LocalDateTime.now());
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.of(existing));
-
-        service.remove("  A@Example.COM ", PURPOSE);
-
-        verify(emailVerificationRepository).delete(existing);
-    }
-
-    @Test
-    void 인증_기록이_없어도_삭제는_오류_없이_끝난다() {
-        when(emailVerificationRepository.findByEmailAndPurpose(EMAIL, PURPOSE)).thenReturn(Optional.empty());
-
-        assertThatCode(() -> service.remove(EMAIL, PURPOSE)).doesNotThrowAnyException();
-
-        verify(emailVerificationRepository, never()).delete(any());
+        assertThatThrownBy(() -> service.consumeVerified(EMAIL, "a".repeat(64), PURPOSE)).isInstanceOf(BadRequestException.class);
     }
 
     // ===== 재설정용 번호 확인과 토큰 (verifyCodeAndIssueToken, consumeVerified) =====

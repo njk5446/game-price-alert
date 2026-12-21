@@ -17,6 +17,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 // 인증(가입, 로그인)을 맡음. 사용자 정보는 user 패키지, 이메일 인증은 email 패키지에 있고
 // auth가 둘을 쓰는 방향만 있어서(auth → user, auth → email) 서로를 부르는 순환이 없음
@@ -44,31 +45,27 @@ public class AuthService {
         return emailVerificationService.verifyCode(rawEmail, code, VerificationPurpose.SIGNUP);
     }
 
-    // 회원가입: 이메일 인증 확인 → 중복 체크 → 비밀번호 암호화해서 저장 → 인증 기록 삭제
-    public void signUp(String rawEmail, String rawPassword) {
+    // 회원 저장에 실패하면 가입 토큰 삭제도 함께 롤백한다.
+    @Transactional
+    public void signUp(String rawEmail, String rawPassword, String signupToken) {
         String email = EmailNormalizer.normalize(rawEmail);
+        emailVerificationService.consumeVerified(email, signupToken, VerificationPurpose.SIGNUP);
 
-        // 1. 이메일 인증을 마쳤는지 확인: 프론트에서 막아도 API를 직접 호출하면 우회할 수 있으므로 서버가 최종 확인
-        emailVerificationService.checkVerified(email, VerificationPurpose.SIGNUP);
-
-        // 2. 이메일 중복 체크
+        // 이메일 중복 체크
         if (userRepository.findByEmail(email).isPresent()) {
             throw new ConflictException("이미 가입된 이메일입니다.");
         }
 
-        // 3. 비밀번호 암호화
+        // 비밀번호 해싱
         String encodedPassword = passwordEncoder.encode(rawPassword);
 
-        // 4. User 생성 및 저장 (확인 이후 같은 이메일이 동시에 가입되어 유니크 제약에 걸리면 중복으로 처리)
+        // User 생성 및 저장 (확인 이후 같은 이메일이 동시에 가입되어 유니크 제약에 걸리면 중복으로 처리)
         User newUser = new User(email, encodedPassword);
         try {
             userRepository.save(newUser);
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("이미 가입된 이메일입니다.");
         }
-
-        // 5. 가입이 성공한 뒤에만 인증 기록 삭제: 한 번 쓴 인증은 다시 쓸 수 없게 함 (가입이 실패하면 인증은 남겨서 다시 시도할 수 있음)
-        emailVerificationService.remove(email, VerificationPurpose.SIGNUP);
     }
 
     // 재설정용 인증번호 발송: 가입된 이메일일 때만 메일을 보냄

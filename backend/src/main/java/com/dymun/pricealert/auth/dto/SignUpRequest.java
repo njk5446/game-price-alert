@@ -15,6 +15,10 @@ public class SignUpRequest {
     @ValidEmail
     private String email;
 
+    @NotBlank(message = "이메일 인증이 필요합니다.")
+    @Pattern(regexp = "^[0-9a-f]{64}$", message = "가입 인증 토큰 형식이 올바르지 않습니다.")
+    private String signupToken;
+
     // 8~64자, 영문·숫자·특수문자를 각각 1개 이상 포함
     // 허용 문자를 공백 제외 ASCII로 제한: 64자 = 64바이트라서 BCrypt의 72바이트 한도를 넘어 뒷부분이 잘리는 일이 없음 (한글은 글자당 3바이트라 막아야 함)
     @NotBlank(message = "비밀번호를 입력해 주세요")
