@@ -22,7 +22,7 @@ public class PriceCheckProcessor {
     @Transactional
     public void process(Long watchlistId, Integer currentPrice, Integer regularPrice, String dealUrl) {
         // 배치가 도는 사이 사용자가 찜을 취소했거나 목표가를 바꿨을 수 있으므로, 최신 상태를 다시 조회
-        Watchlist watchlist = watchlistRepository.findById(watchlistId).orElse(null);
+        Watchlist watchlist = watchlistRepository.findForUpdateById(watchlistId).orElse(null);
         if (watchlist == null) {
             return; // 그 사이 삭제된 찜은 건너뜀
         }

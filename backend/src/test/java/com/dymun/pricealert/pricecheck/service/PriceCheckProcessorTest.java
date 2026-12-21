@@ -43,7 +43,7 @@ class PriceCheckProcessorTest {
     @Test
     void 목표가_이하로_새로_떨어지면_알림을_기록하고_상태를_바꾼다() {
         Watchlist w = watchlist(10000);
-        when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
+        when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.of(w));
 
         processor.process(1L, 9000, 20000, "https://itad.link/x");
 
@@ -58,7 +58,7 @@ class PriceCheckProcessorTest {
     @Test
     void 정가를_모르면_저장된_정가를_그대로_둔다() {
         Watchlist w = watchlist(10000);
-        when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
+        when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.of(w));
 
         processor.process(1L, 12000, 20000, null);
         processor.process(1L, 12000, null, null);
@@ -69,7 +69,7 @@ class PriceCheckProcessorTest {
     @Test
     void 목표가와_같은_가격도_이하로_본다() {
         Watchlist w = watchlist(10000);
-        when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
+        when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.of(w));
 
         processor.process(1L, 10000, 20000, "https://itad.link/x");
 
@@ -80,7 +80,7 @@ class PriceCheckProcessorTest {
     void 이미_목표가_이하였다면_알림을_또_기록하지_않는다() {
         Watchlist w = watchlist(10000);
         w.markBelowTarget();
-        when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
+        when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.of(w));
 
         processor.process(1L, 8000, 20000, "https://itad.link/x");
 
@@ -93,7 +93,7 @@ class PriceCheckProcessorTest {
     void 다시_목표가_위로_올라가면_알림_없이_상태만_초기화한다() {
         Watchlist w = watchlist(10000);
         w.markBelowTarget();
-        when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
+        when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.of(w));
 
         processor.process(1L, 11000, 20000, "https://itad.link/x");
 
@@ -104,7 +104,7 @@ class PriceCheckProcessorTest {
     @Test
     void 계속_목표가보다_비싸면_가격만_기록한다() {
         Watchlist w = watchlist(10000);
-        when(watchlistRepository.findById(1L)).thenReturn(Optional.of(w));
+        when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.of(w));
 
         processor.process(1L, 12000, 20000, "https://itad.link/x");
 
@@ -115,7 +115,7 @@ class PriceCheckProcessorTest {
 
     @Test
     void 그_사이_삭제된_찜은_건너뛴다() {
-        when(watchlistRepository.findById(1L)).thenReturn(Optional.empty());
+        when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.empty());
 
         processor.process(1L, 9000, 20000, "https://itad.link/x");
 

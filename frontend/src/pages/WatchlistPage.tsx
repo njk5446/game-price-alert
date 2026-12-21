@@ -4,6 +4,7 @@ import { getMyWatchlist } from '../api/watchlist'
 import type { Watchlist } from '../api/watchlist'
 import { getErrorMessage } from '../api/client'
 import { formatDate, formatPrice } from '../format'
+import { hasReachedTarget } from '../watchStatus'
 import WatchModal from '../components/WatchModal'
 import { EmptyState, ErrorState, Loading } from '../components/Status'
 
@@ -30,8 +31,8 @@ export default function WatchlistPage() {
     if (loading) return <Loading overlay />
 
     // 목표가에 도달한 게임을 위로 올려서, 지금 살 만한 게임이 먼저 보이게 함
-    const sorted = [...items].sort((a, b) => Number(b.isBelowTarget) - Number(a.isBelowTarget))
-    const reached = items.filter((item) => item.isBelowTarget).length
+    const sorted = [...items].sort((a, b) => Number(hasReachedTarget(b)) - Number(hasReachedTarget(a)))
+    const reached = items.filter(hasReachedTarget).length
 
     return (
         <div className="page watch-page">
@@ -53,9 +54,10 @@ export default function WatchlistPage() {
             ) : (
                 <ul className="watch-list">
                     {sorted.map((item) => {
+                        const reachedTarget = hasReachedTarget(item)
                         const gap = item.currentPrice != null ? item.currentPrice - item.targetPrice : null
                         return (
-                            <li key={item.watchlistId} className={`watch-row${item.isBelowTarget ? ' reached' : ''}`}>
+                            <li key={item.watchlistId} className={`watch-row${reachedTarget ? ' reached' : ''}`}>
                                 <Link to={`/games/${item.itadId}`} className="watch-thumb">
                                     {item.boxart ? <img src={item.boxart} alt="" loading="lazy" /> : <span className="thumb-empty" />}
                                 </Link>
@@ -66,7 +68,7 @@ export default function WatchlistPage() {
                                         <span>목표가 <strong>{formatPrice(item.targetPrice)}</strong></span>
                                     </div>
                                     <p className="watch-status">
-                                        {item.isBelowTarget
+                                        {reachedTarget
                                             ? '목표가에 도달했어요'
                                             : gap != null
                                                 ? `목표가까지 ${formatPrice(gap)} 남았어요`

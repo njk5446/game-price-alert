@@ -53,7 +53,7 @@ class WatchlistServiceTest {
         ReflectionTestUtils.setField(game, "id", GAME_ID);
         Watchlist watchlist = new Watchlist(user, game, targetPrice);
         watchlist.markBelowTarget(); // 이미 알림을 만든 상태
-        when(watchlistRepository.findById(WATCHLIST_ID)).thenReturn(Optional.of(watchlist));
+        when(watchlistRepository.findForUpdateById(WATCHLIST_ID)).thenReturn(Optional.of(watchlist));
         return watchlist;
     }
 

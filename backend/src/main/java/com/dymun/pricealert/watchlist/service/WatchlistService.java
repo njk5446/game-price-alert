@@ -88,7 +88,7 @@ public class WatchlistService {
 
     // 찜 한 건 조회 + 본인 것인지 확인 (없으면 404, 남의 것이면 403)
     private Watchlist findOwnedWatchlist(Long userId, Long watchlistId) {
-        Watchlist watchlist = watchlistRepository.findById(watchlistId)
+        Watchlist watchlist = watchlistRepository.findForUpdateById(watchlistId)
                 .orElseThrow(() -> new NotFoundException("찜 항목을 찾을 수 없습니다."));
 
         if (!watchlist.getUser().getId().equals(userId)) {

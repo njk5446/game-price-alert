@@ -10,7 +10,12 @@ import com.dymun.pricealert.user.entity.User;
 import com.dymun.pricealert.user.repository.UserRepository;
 import com.dymun.pricealert.watchlist.entity.Watchlist;
 import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
+import com.dymun.pricealert.watchlist.service.WatchlistService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -24,6 +29,8 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -65,6 +72,47 @@ class PriceCheckProcessorIntegrationTest {
 
     @MockitoSpyBean
     NotificationService notificationService;
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void 목표가_수정과_가격_확인이_겹쳐도_새_목표가와_현재가가_유지되고_대기_알림은_없다(
+            boolean editFirst, @Autowired WatchlistService service,
+            @Autowired TransactionTemplate tx, @Autowired JdbcTemplate jdbc) throws Exception {
+        User user = userRepository.save(new User("overlap-" + editFirst + "@example.com", "pw"));
+        Game game = gameRepository.save(new Game(UUID.randomUUID(), "Test Game", null, null));
+        Long id = watchlistRepository.save(new Watchlist(user, game, 10_000)).getId();
+        Runnable edit = () -> service.updateTargetPrice(user.getId(), id, 5_000);
+        Runnable check = () -> processor.process(id, 9_000, 20_000, "https://itad.link/test");
+
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            // 첫 작업의 커밋을 늦춰 두 번째 작업이 실제 DB 잠금을 기다리는지 확인한다.
+            var second = tx.execute(status -> {
+                (editFirst ? edit : check).run();
+                var task = pool.submit(editFirst ? check : edit);
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                while (!task.isDone() && System.nanoTime() < deadline) {
+                    if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                            SELECT EXISTS (SELECT 1 FROM pg_locks
+                            WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))
+                            """, Boolean.class))) {
+                        return task;
+                    }
+                    java.util.concurrent.locks.LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(20));
+                }
+                throw new AssertionError("두 번째 작업의 잠금 대기를 확인하지 못했습니다.");
+            });
+            second.get(10, TimeUnit.SECONDS);
+        }
+
+        Watchlist saved = watchlistRepository.findById(id).orElseThrow();
+        assertThat(saved.getTargetPrice()).isEqualTo(5_000);
+        assertThat(saved.getCurrentPrice()).isEqualTo(9_000);
+        assertThat(saved.getIsBelowTarget()).isFalse();
+        assertThat(notificationRepository.findByUserIdAndGameIdAndStatus(
+                user.getId(), game.getId(), NotificationStatus.PENDING)).isEmpty();
+        assertThat(notificationRepository.findByUserIdAndGameIdAndStatus(
+                user.getId(), game.getId(), NotificationStatus.CANCELED)).hasSize(editFirst ? 0 : 1);
+    }
 
     @Test
     void 스프링이_테스트용_PostgreSQL에_연결된다() throws SQLException {
