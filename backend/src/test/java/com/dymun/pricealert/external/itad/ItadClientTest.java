@@ -2,6 +2,9 @@ package com.dymun.pricealert.external.itad;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -32,6 +35,36 @@ class ItadClientTest {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://itad.test");
         server = MockRestServiceServer.bindTo(builder).build();
         client = new ItadClient(builder.build());
+    }
+
+    @Test
+    void 재시도_대기_시간을_초_단위로_읽는다() {
+        assertThat(ItadClient.parseRetryAfterSeconds(" 10 ")).isEqualTo(10);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "invalid", "-1", "1.5", "Wed, 21 Oct 2026 07:28:00 GMT"})
+    void 재시도_헤더가_없거나_유효하지_않으면_기본_5초를_사용한다(String header) {
+        assertThat(ItadClient.parseRetryAfterSeconds(header)).isEqualTo(5);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"11", "9999999999999999999999999"})
+    void 대기_한도를_넘으면_재요청하지_않고_기존_배치_결과를_반환한다(String header) {
+        var ids = IntStream.range(0, 401).mapToObj(Integer::toString).toList();
+        expectPrice("0");
+        expectRetryAfter(header);
+
+        assertThat(client.pricesForBatch(ids)).extracting("id").containsExactly("0");
+        server.verify();
+    }
+
+    @Test
+    void 대기_한도를_넘으면_일반_조회는_실패한다() {
+        expectRetryAfter("11");
+        assertThatThrownBy(() -> client.prices(List.of("0"))).isInstanceOf(ItadApiException.class);
+        server.verify();
     }
 
     @Test
@@ -81,9 +114,13 @@ class ItadClientTest {
 
     private void expectRateLimit(int attempts) {
         for (int i = 0; i < attempts; i++) {
-            server.expect(method(HttpMethod.POST))
-                    .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "0"));
+            expectRetryAfter("0");
         }
+    }
+
+    private void expectRetryAfter(String header) {
+        server.expect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", header));
     }
 
     @Test

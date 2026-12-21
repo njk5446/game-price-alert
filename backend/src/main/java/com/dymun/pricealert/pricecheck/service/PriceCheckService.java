@@ -31,6 +31,7 @@ public class PriceCheckService {
         List<Watchlist> allWatchlists = watchlistRepository.findAllWithGameAndUser();
 
         if (allWatchlists.isEmpty()) {
+            log.info("가격 체크 완료 - 전체 0건");
             return;
         }
 
@@ -49,19 +50,24 @@ public class PriceCheckService {
         // 4. 찜 목록을 하나씩 다 조회하고, 가격을 확인하고 처리 (한 건이 실패해도 나머지는 계속 처리)
         int successCount = 0;
         int failCount = 0;
+        int missingResponseCount = 0;
+        int missingSteamPriceCount = 0;
+        int deletedCount = 0;
         for (Watchlist watchlist : allWatchlists) {
             String itadId = watchlist.getGame().getItadId().toString();
 
             // 4-1. 게임 ID로 가격 조회
             ItadPriceResponse matchedResult = pricesById.get(itadId);
             if (matchedResult == null) {
-                continue; // 못 찾으면 이 watchlist는 건너뜀
+                missingResponseCount++;
+                continue;
             }
 
             // 4-2. 그 결과에서 스팀 가격만 꺼내기
             ItadPriceResponse.Deal steamDeal = matchedResult.getSteamDeal();
-            if (steamDeal == null) {
-                continue; // 스팀 가격이 없으면 건너뜀
+            if (steamDeal == null || steamDeal.getPrice().getAmountInt() == null) {
+                missingSteamPriceCount++;
+                continue;
             }
             Integer steamPrice = steamDeal.getPrice().getAmountInt();
             Integer steamRegular = steamDeal.getRegular() != null ? steamDeal.getRegular().getAmountInt() : null;
@@ -69,16 +75,20 @@ public class PriceCheckService {
             // 4-3. 찜 한 건 처리 (이 호출 안에서만 트랜잭션이 걸림)
             // 실패하면 그 건만 롤백되므로, 로그만 남기고 다음 건으로 넘어감 (다음 배치 때 다시 시도됨)
             try {
-                priceCheckProcessor.process(watchlist.getId(), steamPrice, steamRegular, steamDeal.getUrl());
-                successCount++;
+                if (priceCheckProcessor.process(watchlist.getId(), steamPrice, steamRegular, steamDeal.getUrl())) {
+                    successCount++;
+                } else {
+                    deletedCount++;
+                }
             } catch (Exception e) {
                 failCount++;
                 log.error("가격 처리 실패 - watchlistId={}, itadId={}", watchlist.getId(), itadId, e);
             }
         }
 
-        // 5. 결과 요약: 일부만 실패했는지, 전부 실패했는지(공통 장애) 한눈에 구분하기 위함
-        log.info("가격 체크 완료 - 전체 {}건, 성공 {}건, 실패 {}건", allWatchlists.size(), successCount, failCount);
+        // 5. 동일 게임을 여러 명이 찜한 경우에도 찜 한 건마다 집계한다.
+        log.info("가격 체크 완료 - 전체 {}건, 성공 {}건, 처리 실패 {}건, 가격 응답 없음 {}건, Steam 가격 없음 {}건, 삭제된 찜 {}건",
+                allWatchlists.size(), successCount, failCount, missingResponseCount, missingSteamPriceCount, deletedCount);
     }
 
 }

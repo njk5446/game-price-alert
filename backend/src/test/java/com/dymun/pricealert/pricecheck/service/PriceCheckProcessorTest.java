@@ -117,7 +117,7 @@ class PriceCheckProcessorTest {
     void 그_사이_삭제된_찜은_건너뛴다() {
         when(watchlistRepository.findForUpdateById(1L)).thenReturn(Optional.empty());
 
-        processor.process(1L, 9000, 20000, "https://itad.link/x");
+        assertThat(processor.process(1L, 9000, 20000, "https://itad.link/x")).isFalse();
 
         verifyNoInteractions(notificationService);
     }

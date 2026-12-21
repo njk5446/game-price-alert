@@ -7,11 +7,15 @@ import com.dymun.pricealert.watchlist.entity.Watchlist;
 import com.dymun.pricealert.watchlist.repository.WatchlistRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
@@ -51,6 +55,30 @@ class PriceCheckServiceTest {
         verifyNoMoreInteractions(processor);
     }
 
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void 찜마다_처리_결과와_건너뛴_이유를_한_번씩_집계한다(CapturedOutput output) {
+        Game game = new Game(UUID.randomUUID(), "Game", null, null);
+        Game missing = new Game(UUID.randomUUID(), "Missing", null, null);
+        Game noSteam = new Game(UUID.randomUUID(), "No Steam", null, null);
+        when(repository.findAllWithGameAndUser()).thenReturn(List.of(
+                watch(1, game), watch(2, game), watch(3, game), watch(4, missing), watch(5, missing), watch(6, noSteam)));
+        ItadClient client = mock(ItadClient.class);
+        ItadPriceResponse empty = mapper.readValue("""
+                {"id":"%s","deals":[]}
+                """.formatted(noSteam.getItadId()), ItadPriceResponse.class);
+        when(client.pricesForBatch(anyList())).thenReturn(List.of(price(game, 9000), empty));
+        PriceCheckProcessor processor = mock(PriceCheckProcessor.class);
+        when(processor.process(1L, 9000, null, null)).thenThrow(new IllegalStateException("처리 실패"));
+        when(processor.process(2L, 9000, null, null)).thenReturn(false);
+        when(processor.process(3L, 9000, null, null)).thenReturn(true);
+
+        new PriceCheckService(repository, client, processor).checkPrices();
+
+        assertThat(output.getAll()).contains(
+                "가격 체크 완료 - 전체 6건, 성공 1건, 처리 실패 1건, 가격 응답 없음 2건, Steam 가격 없음 1건, 삭제된 찜 1건");
+    }
+
     // 로컬 비교 전용. 외부 요청과 DB 쓰기를 제외한 checkPrices 실행 시간을 측정한다.
     @Test
     @EnabledIfEnvironmentVariable(named = "PRICE_BENCHMARK", matches = "true")
@@ -85,8 +113,9 @@ class PriceCheckServiceTest {
         int[] actual = new int[count];
         PriceCheckProcessor processor = new PriceCheckProcessor(null, null) {
             @Override
-            public void process(Long id, Integer amount, Integer regular, String url) {
+            public boolean process(Long id, Integer amount, Integer regular, String url) {
                 actual[id.intValue()] = amount;
+                return true;
             }
         };
         PriceCheckService service = new PriceCheckService(repository, client, processor);

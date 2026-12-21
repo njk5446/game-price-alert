@@ -28,6 +28,8 @@ public class ItadClient {
 
     // 최초 요청을 포함한 최대 시도 횟수
     private static final int MAX_ATTEMPTS = 3;
+    private static final long DEFAULT_RETRY_SECONDS = 5;
+    private static final long MAX_RETRY_WAIT_SECONDS = 10;
 
     // ITAD 가격 조회 API는 요청 1회당 게임 ID를 최대 200개까지만 받음 (ITAD API 쪽에서 명시한 제약)
     private static final int PRICE_CHUNK_SIZE = 200;
@@ -87,9 +89,9 @@ public class ItadClient {
                 allResults.addAll(requestPricesWithRetry(chunk));
             } catch (HttpClientErrorException.TooManyRequests e) {
                 if (!allowPartialResults || allResults.isEmpty()) {
-                    throw new ItadApiException("가격 조회 재시도 횟수를 초과했습니다", e);
+                    throw new ItadApiException("ITAD 요청 제한으로 가격 조회를 중단했습니다", e);
                 }
-                log.warn("ITAD 429 재시도 소진으로 추가 요청 중단 - 전체 ID {}개, 확보한 응답 {}개, 실패한 묶음의 ID {}개, 미요청 {}개",
+                log.warn("ITAD 429로 추가 요청 중단 - 전체 ID {}개, 확보한 응답 {}개, 실패한 묶음의 ID {}개, 미요청 {}개",
                         gameIds.size(), allResults.size(), chunk.size(), gameIds.size() - end);
                 break;
             }
@@ -184,29 +186,31 @@ public class ItadClient {
                 if (attempt >= MAX_ATTEMPTS) {
                     throw e;
                 }
-                long waitSeconds = parseRetryAfterSeconds(e);
-                sleep(waitSeconds);
+                String header = e.getResponseHeaders() == null ? null : e.getResponseHeaders().getFirst("Retry-After");
+                long waitSeconds = parseRetryAfterSeconds(header);
+                // 대기 시간을 임의로 줄여 ITAD가 지정한 시점보다 일찍 요청하지 않는다.
+                if (waitSeconds > MAX_RETRY_WAIT_SECONDS) {
+                    throw e;
+                }
+                try {
+                    Thread.sleep(waitSeconds * 1000);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
             }
         }
     }
 
-    // 429 응답에 담긴 Retry-After 헤더(가격 조회를 몇 초 후에 재시도하면 되는지) 값을 읽어서 숫자로 변환, 헤더가 없으면 기본값 5초
-    private long parseRetryAfterSeconds(HttpClientErrorException.TooManyRequests e) {
-        String retryAfter = e.getResponseHeaders() != null
-                ? e.getResponseHeaders().getFirst("Retry-After")
-                : null;
-        if (retryAfter == null) {
-            return 5;
+    // 초 단위 값만 사용하고, 헤더가 없거나 숫자가 아니면 5초 기다린다.
+    static long parseRetryAfterSeconds(String header) {
+        if (header == null || !header.trim().matches("[0-9]+")) {
+            return DEFAULT_RETRY_SECONDS;
         }
-        return Long.parseLong(retryAfter);
-    }
-
-    // 가격 조회 재시도 전 대기하기 위한 Thread.sleep() 헬퍼
-    private void sleep(long seconds) {
         try {
-            Thread.sleep(seconds * 1000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            return Long.parseLong(header.trim());
+        } catch (NumberFormatException overflow) {
+            return Long.MAX_VALUE; // 숫자가 너무 크면 대기 한도 초과로 처리
         }
     }
 
