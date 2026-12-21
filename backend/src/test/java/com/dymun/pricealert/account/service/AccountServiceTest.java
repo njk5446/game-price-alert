@@ -47,7 +47,7 @@ class AccountServiceTest {
     AccountService accountService;
 
     @Test
-    void 탈퇴하면_알림과_찜을_먼저_지우고_사용자를_마지막에_지운다() {
+    void 탈퇴하면_찜_알림_사용자_순으로_삭제한다() {
         User user = new User("a@example.com", "encoded");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Passw0rd!", "encoded")).thenReturn(true);
@@ -55,10 +55,9 @@ class AccountServiceTest {
         accountService.deleteAccount(1L, "Passw0rd!");
         verify(emailVerificationRepository).deleteByEmail("a@example.com");
 
-        // 찜과 알림이 사용자를 가리키는 외래 키라 순서가 바뀌면 DB가 삭제를 막음
-        InOrder order = inOrder(notificationRepository, watchlistRepository, userRepository);
-        order.verify(notificationRepository).deleteByUserId(1L);
+        InOrder order = inOrder(watchlistRepository, notificationRepository, userRepository);
         order.verify(watchlistRepository).deleteByUserId(1L);
+        order.verify(notificationRepository).deleteByUserId(1L);
         order.verify(userRepository).delete(user);
     }
 

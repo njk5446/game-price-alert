@@ -1,5 +1,6 @@
 package com.dymun.pricealert.pricecheck.service;
 
+import com.dymun.pricealert.account.service.AccountService;
 import com.dymun.pricealert.game.entity.Game;
 import com.dymun.pricealert.game.repository.GameRepository;
 import com.dymun.pricealert.notification.entity.Notification;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -84,11 +86,44 @@ class PriceCheckProcessorIntegrationTest {
         Runnable edit = () -> service.updateTargetPrice(user.getId(), id, 5_000);
         Runnable check = () -> processor.process(id, 9_000, 20_000, "https://itad.link/test");
 
+        runWithLockWait(editFirst ? edit : check, editFirst ? check : edit, tx, jdbc);
+
+        Watchlist saved = watchlistRepository.findById(id).orElseThrow();
+        assertThat(saved.getTargetPrice()).isEqualTo(5_000);
+        assertThat(saved.getCurrentPrice()).isEqualTo(9_000);
+        assertThat(saved.getIsBelowTarget()).isFalse();
+        assertThat(notificationRepository.findByUserIdAndGameIdAndStatus(
+                user.getId(), game.getId(), NotificationStatus.PENDING)).isEmpty();
+        assertThat(notificationRepository.findByUserIdAndGameIdAndStatus(
+                user.getId(), game.getId(), NotificationStatus.CANCELED)).hasSize(editFirst ? 0 : 1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void 회원_탈퇴와_가격_확인이_겹쳐도_회원과_찜과_알림이_남지_않는다(
+            boolean checkFirst, @Autowired AccountService accounts, @Autowired PasswordEncoder encoder,
+            @Autowired TransactionTemplate tx, @Autowired JdbcTemplate jdbc) throws Exception {
+        User user = userRepository.save(new User("withdraw-" + checkFirst + "@example.com", encoder.encode("pw")));
+        Game game = gameRepository.save(new Game(UUID.randomUUID(), "Test Game", null, null));
+        Long id = watchlistRepository.save(new Watchlist(user, game, 10_000)).getId();
+        Runnable withdraw = () -> accounts.deleteAccount(user.getId(), "pw");
+        Runnable check = () -> processor.process(id, 9_000, 20_000, "https://itad.link/test");
+
+        runWithLockWait(checkFirst ? check : withdraw, checkFirst ? withdraw : check, tx, jdbc);
+
+        assertThat(userRepository.existsById(user.getId())).isFalse();
+        assertThat(watchlistRepository.existsById(id)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ?",
+                Long.class, user.getId())).isZero();
+    }
+
+    private void runWithLockWait(Runnable first, Runnable waiting, TransactionTemplate tx, JdbcTemplate jdbc)
+            throws Exception {
         try (var pool = Executors.newSingleThreadExecutor()) {
             // 첫 작업의 커밋을 늦춰 두 번째 작업이 실제 DB 잠금을 기다리는지 확인한다.
             var second = tx.execute(status -> {
-                (editFirst ? edit : check).run();
-                var task = pool.submit(editFirst ? check : edit);
+                first.run();
+                var task = pool.submit(waiting);
                 long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
                 while (!task.isDone() && System.nanoTime() < deadline) {
                     if (Boolean.TRUE.equals(jdbc.queryForObject("""
@@ -103,15 +138,6 @@ class PriceCheckProcessorIntegrationTest {
             });
             second.get(10, TimeUnit.SECONDS);
         }
-
-        Watchlist saved = watchlistRepository.findById(id).orElseThrow();
-        assertThat(saved.getTargetPrice()).isEqualTo(5_000);
-        assertThat(saved.getCurrentPrice()).isEqualTo(9_000);
-        assertThat(saved.getIsBelowTarget()).isFalse();
-        assertThat(notificationRepository.findByUserIdAndGameIdAndStatus(
-                user.getId(), game.getId(), NotificationStatus.PENDING)).isEmpty();
-        assertThat(notificationRepository.findByUserIdAndGameIdAndStatus(
-                user.getId(), game.getId(), NotificationStatus.CANCELED)).hasSize(editFirst ? 0 : 1);
     }
 
     @Test

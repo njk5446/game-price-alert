@@ -24,7 +24,6 @@ public class AccountService {
     private final NotificationRepository notificationRepository;
     private final EmailVerificationRepository emailVerificationRepository;
 
-    // 회원 탈퇴(물리 삭제): 비밀번호 확인 → 이메일 인증 → 알림 기록 → 찜 → 사용자 순으로 삭제
     // 찜과 알림이 사용자를 가리키는 외래 키라 사용자를 먼저 지우면 막히므로 자식부터 지우고, 하나라도 실패하면 모두 되돌리도록 한 트랜잭션으로 묶음
     // 비밀번호 불일치는 401이 아니라 400: 401은 프론트가 "로그인이 풀렸다"로 해석해 로그인 화면으로 보내기 때문
     @Transactional
@@ -37,8 +36,9 @@ public class AccountService {
         }
 
         emailVerificationRepository.deleteByEmail(user.getEmail());
-        notificationRepository.deleteByUserId(userId);
+        // 가격 배치가 찜을 잠갔다면 여기서 기다린 뒤 배치가 생성한 알림까지 삭제한다.
         watchlistRepository.deleteByUserId(userId);
+        notificationRepository.deleteByUserId(userId);
         userRepository.delete(user);
     }
 }
