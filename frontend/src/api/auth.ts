@@ -17,15 +17,20 @@ export interface Me {
     email: string
 }
 
-// 회원가입: 서버가 이메일 인증을 마쳤는지 다시 확인함
-export const signup = (data: Credentials) => client.post('/auth/signup', data)
+interface SignupRequest extends Credentials {
+    signupToken: string
+}
+
+export const signup = (data: SignupRequest) => client.post('/auth/signup', data)
 
 // 인증번호 발송: 이미 가입된 이메일이면 서버가 409로 거부하고 메일을 보내지 않음
 export const sendEmailCode = (email: string) => client.post('/auth/send-code', { email })
 
-// 인증번호 확인: 맞으면 서버가 그 이메일을 인증 완료로 기록 (틀림, 만료, 횟수 초과는 오류 응답)
-export const verifyEmailCode = (email: string, code: string) =>
-    client.post('/auth/verify-code', { email, code })
+// 인증에 성공하면 해당 이메일의 가입 요청에 사용할 토큰을 받는다.
+export async function verifyEmailCode(email: string, code: string): Promise<string> {
+    const res = await client.post<{ signupToken: string }>('/auth/verify-code', { email, code })
+    return res.data.signupToken
+}
 
 // 로그인: 성공하면 서버가 JWT를 내려줌
 export async function login(data: Credentials): Promise<LoginResponse> {

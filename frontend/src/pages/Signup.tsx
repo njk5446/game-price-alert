@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { SyntheticEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { isAxiosError } from 'axios'
 import { sendEmailCode, signup, verifyEmailCode } from '../api/auth'
 import { getErrorMessage } from '../api/client'
 import type { Hint } from '../auth/hint'
@@ -13,13 +14,10 @@ import EmailCodeModal from '../components/EmailCodeModal'
 
 // 이메일 인증 진행 단계
 // sendFailed: 발송이 거부됨 (이미 가입된 이메일, 너무 잦은 요청, 잠김, 메일 서버 오류 등) - 서버가 준 안내 문구를 보여 줌
-type Stage = 'sending' | 'sent' | 'verifying' | 'verified' | 'sendFailed'
-
-interface Verification {
-    email: string
-    stage: Stage
-    message?: string // sendFailed일 때 서버 안내 문구
-}
+type Verification =
+    | { email: string; stage: 'sending' | 'sent' | 'verifying' }
+    | { email: string; stage: 'sendFailed'; message: string }
+    | { email: string; stage: 'verified'; signupToken: string }
 
 const PASSWORD_HINT = '8~64자, 영문·숫자·특수문자를 모두 포함 (한글·공백 불가)'
 
@@ -54,16 +52,18 @@ export default function Signup() {
 
     const emailError = validateEmail(email)
     const confirmError = validatePasswordConfirm(password, passwordConfirm)
-    const stage = verification?.email === email ? verification.stage : null
-    const verified = stage === 'verified'
+    const current = verification?.email === email ? verification : null
+    const stage = current?.stage
+    const signupToken = current?.stage === 'verified' ? current.signupToken : null
+    const verified = !!signupToken
     const codeSent = stage === 'sent' || stage === 'verifying'
 
     // 입력칸 위 라벨 옆에 보여 줄 안내 (이메일 칸은 한 번 떠난 뒤부터)
     let emailHint: Hint | null = null
     if (verified) {
         emailHint = { text: '이메일 인증이 완료되었습니다', tone: 'ok' }
-    } else if (stage === 'sendFailed') {
-        emailHint = { text: verification?.message ?? '인증번호를 보내지 못했습니다', tone: 'error' }
+    } else if (current?.stage === 'sendFailed') {
+        emailHint = { text: current.message, tone: 'error' }
     } else if (stage === 'sending') {
         emailHint = { text: '인증번호를 보내는 중...', tone: 'muted' }
     } else if (codeSent) {
@@ -83,8 +83,8 @@ export default function Signup() {
         modalMessage = { text: '인증번호를 보내는 중...', tone: 'muted' }
     } else if (stage === 'verifying') {
         modalMessage = { text: '확인 중...', tone: 'muted' }
-    } else if (stage === 'sendFailed') {
-        modalMessage = { text: verification?.message ?? '인증번호를 보내지 못했습니다', tone: 'error' }
+    } else if (current?.stage === 'sendFailed') {
+        modalMessage = { text: current.message, tone: 'error' }
     } else if (codeError) {
         modalMessage = { text: codeError, tone: 'error' }
     }
@@ -102,6 +102,7 @@ export default function Signup() {
 
     const handleSendCode = async () => {
         const target = email // 요청 중에 입력이 바뀌어도 어떤 이메일의 결과인지 알 수 있게 보관
+        setError('')
         setCode('')
         setCodeError('')
         setVerification({ email: target, stage: 'sending' })
@@ -120,8 +121,14 @@ export default function Signup() {
         setCodeError('')
         setVerification({ email: target, stage: 'verifying' })
         try {
-            await verifyEmailCode(target, code)
-            setVerification({ email: target, stage: 'verified' })
+            const signupToken = await verifyEmailCode(target, code)
+            if (!signupToken) {
+                setCodeError('가입 인증 토큰을 받지 못했습니다. 다시 인증해 주세요.')
+                setVerification({ email: target, stage: 'sent' })
+                return
+            }
+            setCode('')
+            setVerification({ email: target, stage: 'verified', signupToken })
         } catch (err) {
             setCodeError(getErrorMessage(err))
             setVerification({ email: target, stage: 'sent' }) // 다시 입력할 수 있게 입력칸을 유지
@@ -138,13 +145,18 @@ export default function Signup() {
 
     const handleSubmit = async (e: SyntheticEvent) => {
         e.preventDefault()
-        if (!canSubmit) return
+        if (!canSubmit || !signupToken) return
         setError('')
         setSubmitting(true)
         try {
-            await signup({ email, password })
+            await signup({ email, password, signupToken })
+            setVerification(null)
             setCompleted(true) // 가입이 끝나면 완료 안내를 보여 주고, 로그인이나 홈으로 이동할 수 있게 함
         } catch (err) {
+            // 인증이 만료된 경우 같은 이메일로 인증번호를 다시 받을 수 있게 한다.
+            if (isAxiosError(err) && err.response?.status === 400) {
+                handleChangeEmail()
+            }
             setError(getErrorMessage(err)) // 인증 시간이 지난 경우, 동시에 같은 이메일로 가입된 경우 등 서버가 최종 판단한 오류
         } finally {
             setSubmitting(false)
@@ -155,7 +167,7 @@ export default function Signup() {
     let emailButton
     if (verified) {
         emailButton = (
-            <button type="button" className="auth-inline-button" onClick={handleChangeEmail}>
+            <button type="button" className="auth-inline-button" onClick={handleChangeEmail} disabled={submitting}>
                 이메일 변경
             </button>
         )
