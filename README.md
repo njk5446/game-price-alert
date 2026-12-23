@@ -36,34 +36,51 @@
 
 ### 가격 확인과 이메일 발송 분리
 
-게임 하나의 알림 메일을 보내는 동안 다른 게임의 가격 확인이 늦어지지 않도록 두 작업을 분리했습니다.
+메일 발송에 실패해도 가격과 알림 기록이 남도록 두 작업을 분리했습니다.
 
 - **30분마다 가격 확인** · 목표가에 도달하면 [가격 변경과 발송 대기 알림](backend/src/main/java/com/dymun/pricealert/pricecheck/service/PriceCheckProcessor.java)을 한 트랜잭션에 저장합니다. 알림 저장에 실패하면 가격 변경도 취소됩니다.
 - **5분마다 이메일 발송** · [발송 작업](backend/src/main/java/com/dymun/pricealert/notification/service/NotificationSender.java)은 대기 중인 알림만 가져옵니다. 메일을 보내지 못하면 다음 주기에 다시 시도하고, 5회 실패하면 재시도를 중단합니다.
 
-### 찜 목록 가격 조회 성능 개선
+### 가격 확인 배치 성능 개선
 
-같은 게임을 100명이 찜해도 가격은 한 번만 조회하면 됩니다. 조회할 게임을 추리고 각 사용자의 찜에 가격을 반영하는 과정에서 반복 검색을 줄였습니다.
+**1. 게임별 가격 검색**
 
 | 작업 | 변경 전 | 변경 후 |
 |---|---|---|
 | 중복 게임 제거 | ID를 추가할 때마다 목록 검색 | 중복을 허용하지 않는 `LinkedHashSet`에 ID 저장 |
 | 가격 찾기 | 찜마다 가격 목록을 처음부터 검색 | 게임 ID별로 가격을 저장한 `HashMap`에서 바로 조회 |
 
-찜 1만 건에 게임 1천 종이 포함된 경우, **처리 시간이 30.98ms에서 3.74ms로 약 88% 줄었습니다.** 외부 서비스 통신과 DB 작업을 제외한 로컬 측정 결과입니다.
+단위 테스트에서 내부 처리 시간은 **21.74ms → 1.57ms**로 줄었습니다. 하지만 DB 조회와 저장까지 포함한 통합 테스트에서는 전체 배치 시간에 큰 차이가 없었습니다.
+
+**2. 찜 한 건마다 반복되던 회원·게임 조회**
+
+PostgreSQL에서 실행된 SQL을 확인하니 최신 목표가를 읽으려고 찜을 다시 조회할 때마다 회원과 게임도 따로 조회했습니다. 가격 비교에는 두 정보가 필요 없어 [찜의 회원·게임 연관관계](backend/src/main/java/com/dymun/pricealert/watchlist/entity/Watchlist.java)를 즉시 로딩에서 지연 로딩으로 변경했습니다.
+
+| 통합 테스트 | 변경 전 (EAGER) | 변경 후 (LAZY) |
+|---|---:|---:|
+| 회원 추가 조회 | 10,000회 | 0회 |
+| 게임 추가 조회 | 10,000회 | 0회 |
+| 조회·수정·등록 SQL 합계 | 41,001회 | 21,001회 |
+| 배치 처리 시간 | 21.00초 | 16.79초 |
+
+찜 1만 건, 게임 1천 종 기준으로 **SQL 실행 횟수는 약 49%, 배치 처리 시간은 약 20%** 줄었습니다. 두 테스트 모두 로컬에서 외부 API 통신을 제외하고 측정했습니다.
 
 <details>
-<summary>측정 조건과 결과</summary>
+<summary>측정 조건과 테스트 코드</summary>
 
-Java 21에서 같은 데이터로 5회 미리 실행한 뒤 9회 측정했습니다. 표에는 각 조건의 중앙값을 표시했습니다.
+**단위 테스트** · Java 21에서 DB 작업을 제외하고 게임 ID 중복 제거와 가격 검색 방식을 비교했습니다. 아래는 각 조건에서 9회 측정한 중앙값입니다.
 
 | 찜 수 | 고유 게임 수 | 변경 전 | 변경 후 |
 |---:|---:|---:|---:|
-| 1,000 | 100 | 1.415ms | 1.118ms |
-| 10,000 | 1,000 | 30.984ms | 3.743ms |
-| 10,000 | 10,000 | 305.884ms | 7.144ms |
+| 1,000 | 100 | 0.752ms | 0.623ms |
+| 10,000 | 1,000 | 21.740ms | 1.573ms |
+| 10,000 | 10,000 | 205.968ms | 5.649ms |
 
-[개선 전후 코드](https://github.com/njk5446/game-price-alert/commit/016a5ef684f9f81f36a8c0e0e618db82689e0d87) · [측정 코드](backend/src/test/java/com/dymun/pricealert/pricecheck/service/PriceCheckServiceTest.java)
+[Set·Map 변경 내역](https://github.com/njk5446/game-price-alert/commit/016a5ef684f9f81f36a8c0e0e618db82689e0d87) · [단위 테스트](backend/src/test/java/com/dymun/pricealert/pricecheck/service/PriceCheckServiceTest.java)
+
+**통합 테스트** · Testcontainers로 PostgreSQL 16을 실행하고 동일한 가격 데이터로 찜 1만 건을 갱신했습니다. 매번 발송 대기 알림 1천 건이 저장됐는지 검증했습니다. SQL 횟수는 `pg_stat_statements`로 집계하고, 배치 시간은 로딩 방식별로 3회 측정한 중앙값을 사용했습니다.
+
+[지연 로딩 변경 내역](https://github.com/njk5446/game-price-alert/commit/99e6ce64942c24c75d92d0818ea231400d04f867) · [통합 테스트](backend/src/test/java/com/dymun/pricealert/pricecheck/service/PriceCheckBenchmarkIntegrationTest.java)
 
 </details>
 
